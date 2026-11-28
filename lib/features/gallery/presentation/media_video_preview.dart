@@ -75,20 +75,36 @@ class MediaVideoPreviewSheet extends ConsumerWidget {
                 ),
               ),
               Flexible(
-                child: AspectRatio(
-                  aspectRatio: 9 / 16,
-                  child: ColoredBox(
-                    color: Colors.black,
-                    child: file.when(
-                      data: (value) => value == null
-                          ? _VideoMessage(text: l.videoPreviewUnavailable)
-                          : _LocalVideoPlayer(file: value),
-                      error: (_, _) =>
-                          _VideoMessage(text: l.videoPreviewUnavailable),
-                      loading: () =>
-                          _VideoMessage(text: l.loadingVideo, loading: true),
-                    ),
-                  ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final maxHeight = constraints.maxHeight.isFinite
+                        ? constraints.maxHeight
+                        : MediaQuery.sizeOf(context).height * 0.7;
+                    final height =
+                        maxHeight < MediaQuery.sizeOf(context).height * 0.7
+                        ? maxHeight
+                        : MediaQuery.sizeOf(context).height * 0.7;
+                    return ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: height),
+                      child: AspectRatio(
+                        aspectRatio: 9 / 16,
+                        child: ColoredBox(
+                          color: Colors.black,
+                          child: file.when(
+                            data: (value) => value == null
+                                ? _VideoMessage(text: l.videoPreviewUnavailable)
+                                : _LocalVideoPlayer(file: value),
+                            error: (_, _) =>
+                                _VideoMessage(text: l.videoPreviewUnavailable),
+                            loading: () => _VideoMessage(
+                              text: l.loadingVideo,
+                              loading: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -145,12 +161,15 @@ class _LocalVideoPlayerState extends State<_LocalVideoPlayer> {
   late final VideoPlayerController _controller;
   late final Future<void> _initialize;
 
+  bool _muted = true;
+
   @override
   void initState() {
     super.initState();
     _controller = VideoPlayerController.file(widget.file);
     _initialize = _controller.initialize().then((_) async {
       await _controller.setLooping(true);
+      await _controller.setVolume(0.0);
       await _controller.play();
       if (mounted) setState(() {});
     });
@@ -207,6 +226,26 @@ class _LocalVideoPlayerState extends State<_LocalVideoPlayer> {
                     ),
                   ),
                 ),
+              Positioned(
+                right: SwipeSpacing.sm,
+                bottom: SwipeSpacing.sm,
+                child: IconButton.filled(
+                  onPressed: () async {
+                    final next = !_muted;
+                    await _controller.setVolume(next ? 0.0 : 1.0);
+                    if (!mounted) return;
+                    setState(() => _muted = next);
+                  },
+                  tooltip: _muted ? l.unmuteVideo : l.muteVideo,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black.withValues(alpha: 0.45),
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: Icon(
+                    _muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                  ),
+                ),
+              ),
             ],
           ),
         );

@@ -411,4 +411,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get emptyCleanupSessionBody =>
       'Inicia una limpieza desde tu biblioteca para revisar fotos y videos.';
+
+  @override
+  String get muteVideo => 'Silenciar';
+
+  @override
+  String get unmuteVideo => 'Activar sonido';
 }

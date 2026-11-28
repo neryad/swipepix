@@ -193,5 +193,7 @@
   "loadingVideo": "Cargando video…",
   "videoPreviewUnavailable": "No se pudo reproducir este video.",
   "emptyCleanupSessionTitle": "Sin sesión de limpieza",
-  "emptyCleanupSessionBody": "Inicia una limpieza desde tu biblioteca para revisar fotos y videos."
+  "emptyCleanupSessionBody": "Inicia una limpieza desde tu biblioteca para revisar fotos y videos.",
+  "muteVideo": "Silenciar",
+  "unmuteVideo": "Activar sonido"
 }

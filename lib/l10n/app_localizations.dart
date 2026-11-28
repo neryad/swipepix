@@ -751,6 +751,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start a cleanup from your library to review photos and videos.'**
   String get emptyCleanupSessionBody;
+
+  /// No description provided for @muteVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get muteVideo;
+
+  /// No description provided for @unmuteVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get unmuteVideo;
 }
 
 class _AppLocalizationsDelegate

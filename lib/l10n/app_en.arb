@@ -193,5 +193,7 @@
   "loadingVideo": "Loading video…",
   "videoPreviewUnavailable": "This video could not be played.",
   "emptyCleanupSessionTitle": "No cleanup session",
-  "emptyCleanupSessionBody": "Start a cleanup from your library to review photos and videos."
+  "emptyCleanupSessionBody": "Start a cleanup from your library to review photos and videos.",
+  "muteVideo": "Mute",
+  "unmuteVideo": "Unmute"
 }
