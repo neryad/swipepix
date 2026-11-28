@@ -83,6 +83,27 @@ Los widgets no llaman al plugin. El controlador depende de un repositorio sustit
 - El acceso, la carga, el swipe, la revisión y el borrado real de aproximadamente 3 fotos fueron confirmados por el usuario en un móvil. La plataforma y versión del SO no se registraron todavía.
 - Consultar `docs/device-validation.md` para cerrar la matriz nativa y las pruebas con bibliotecas grandes.
 
+## Firma de release Android
+
+`android/app/build.gradle.kts` usa `android/key.properties` para firmar releases si el archivo existe; si no existe, usa la firma debug para que `flutter run --release` siga funcionando en desarrollo.
+
+1. Genera una keystore (guárdala fuera del repositorio o en una ruta ignorada):
+
+```sh
+keytool -genkey -v -keystore android/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+2. Crea `android/key.properties` con tus valores (este archivo y `*.jks`/`*.keystore` están ignorados por git):
+
+```properties
+storeFile=../upload-keystore.jks
+storePassword=<tu-store-password>
+keyAlias=upload
+keyPassword=<tu-key-password>
+```
+
+No commits la keystore ni `key.properties`. Ajusta `storeFile` si guardas la keystore en otra ubicación.
+
 ## Próximos incrementos
 
 1. Validar permisos y miniaturas en Android e iOS reales; completar la matriz adjunta.
