@@ -24,6 +24,8 @@ Development builds may use Flutter tooling permissions or local development netw
 | Language/theme/sort/onboarding preferences | User/app settings | App functionality | Yes, local app storage | No known app transmission |
 | App version/build | `package_info_plus` | Display version in Settings | No | No known app transmission |
 
+Backups/copies: Android app backup is disabled for local app data (`android:allowBackup="false"`). iOS backup behavior for local app data is controlled by the platform/device backup settings.
+
 ## SDK / package inventory
 
 | Package / SDK | Purpose | Data risk | Store declaration notes |
@@ -34,7 +36,6 @@ Development builds may use Flutter tooling permissions or local development netw
 | `flutter_riverpod` | State management | No user data collection by itself | No data collection. |
 | `go_router` | Navigation | No user data collection by itself | No data collection. |
 | `intl` / `flutter_localizations` | Localization | No user data collection by itself | No data collection. |
-| `cupertino_icons` / bundled fonts | UI assets | No user data | No data collection. |
 
 ## Native permissions
 
@@ -91,8 +92,8 @@ Reassess CCPA if any of these become true:
 
 Before public release:
 
-- Replace in-app privacy contact placeholder with legal entity name and dedicated privacy email.
-- Publish Privacy Policy URL.
-- Complete App Store Connect App Privacy.
-- Complete Google Play Data Safety.
-- Recheck release build permissions and SDK list.
+- [x] Replace in-app privacy contact placeholder with legal entity name and dedicated privacy email.
+- [ ] Publish Privacy Policy URL.
+- [ ] Complete App Store Connect App Privacy.
+- [ ] Complete Google Play Data Safety.
+- [ ] Recheck release build permissions and SDK list.

@@ -4,8 +4,8 @@ Last reviewed: 2026-09-25
 
 ## Must complete before App Store / Google Play release
 
-- [ ] Replace placeholder legal entity/contact language in Privacy Policy and Terms.
-- [ ] Attorney review of Terms, especially arbitration, governing law, venue, and class-action waiver.
+- [x] Replace placeholder legal entity/contact language in Privacy Policy and Terms.
+- [ ] Revisión opcional por abogado local de la ley aplicable (RD).
 - [ ] Publish public Privacy Policy URL.
 - [ ] Publish public Terms URL or ensure the in-app terms are available to users before purchase/download if required by store flow.
 - [ ] Complete App Store Connect App Privacy.
@@ -19,6 +19,6 @@ Last reviewed: 2026-09-25
 ## Current legal posture summary
 
 - AI claims: no AI claims in current repo; maintain claims register.
-- Arbitration: draft clause added in app Terms, pending attorney/entity details.
+- Governing law: terms use República Dominicana governing law; optional local attorney review remains before release.
 - Privacy: local-only posture documented, pending public privacy URL and store declarations.
 - DMCA: not applicable to current local-only app, pending reassessment if hosting/upload features are added.
