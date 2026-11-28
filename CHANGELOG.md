@@ -10,6 +10,18 @@
 - Next-batch load errors are surfaced with retry.
 - Swipe card now renders a single image.
 - Album metadata is loaded in parallel batches.
+- Increased touch targets and added semantics for key cleanup/gallery actions.
+- Marked gallery photo tiles as semantic buttons for full-screen preview.
+- Persisted restore atomically and avoided stray progress writes for missing cleanup sessions.
+- Initialized cleanup cached state from decoded sessions.
+- Handled large text scaling with clamped app text scaling and resilient cleanup/onboarding layouts.
+- Constrained video preview sheet layout and started playback muted with a mute/unmute toggle.
+- Improved navigation affordances and empty states (albums See all, onboarding single CTA, delete review affordance, active settings checks, unsupported/empty cleanup states).
+- Removed misleading "See all" from quick cleanup.
+- Refreshed album providers after managing limited access even when access/count are unchanged.
+- Showed permission state instead of album-not-found when album access is unavailable.
+- Showed a warning when persistent storage is unavailable and falls back to memory.
+- Told the user when nothing was deleted and kept pending items marked.
 
 
 - Inconsistent persisted sessions are discarded instead of partially loaded.
@@ -40,6 +52,8 @@
 - Added improved empty states for Gallery, Albums, Album Details, and Pending Deletion Review.
 - Added large-library validation guidance to `docs/device-validation.md`.
 - Added reviewed-photo delete CTA copy with singular/plural localization.
+- Added full-screen photo preview with zoom.
+- Added CI workflow running format check, analyze, and tests.
 
 ### Changed
 
@@ -50,11 +64,17 @@
 - Updated app copy, tests, and generated localization files for the simplified delete flow.
 - Updated Android launch background resources to use valid drawable XML shapes.
 - Updated Album Details navigation to use centralized app routes.
+- Enabled stricter analysis options (`strict-casts`, `strict-raw-types`, lint rules).
+- Configured Android release signing from `key.properties` when present.
+- Refused release bundles when `key.properties` is missing; assembleRelease warns and falls back to debug signing.
+- Updated README and changelog for current behavior.
 
 ### Removed
 
 - Removed duplicate generated Flutter/iOS files with numbered suffixes that had been accidentally tracked.
 - Removed the extra in-app “Delete permanently?” dialog from the reviewed-delete flow.
+- Removed unused localization strings and regenerated localizations.
+- Removed unused `cupertino_icons` dependency and dead album presentation code.
 
 ### Verified
 
