@@ -6,13 +6,35 @@ import '../domain/gallery_repository.dart';
 
 class DeviceGalleryRepository implements GalleryRepository {
   List<MediaAsset>? _largestCache;
+  int? _largestCount;
+  Future<List<MediaAsset>>? _largestInFlight;
+
+  final Map<String, List<MediaAsset>> _albumSizeCaches = {};
+  final Map<String, Future<List<MediaAsset>>> _albumInFlight = {};
+
   List<AssetPathEntity>? _albumCache;
+
+  Future<int> Function()? mediaCountProvider;
+  Future<List<String>> Function(List<String> ids)? deleteMediaImpl;
+  Future<void> Function()? manageLimitedImpl;
+  Future<List<MediaAsset>> Function(int count)? sizeIndexBuilder;
+  Future<List<MediaAsset>> Function(String albumId)? albumSizeIndexBuilder;
+
+  DeviceGalleryRepository({
+    this.mediaCountProvider,
+    this.deleteMediaImpl,
+    this.manageLimitedImpl,
+    this.sizeIndexBuilder,
+    this.albumSizeIndexBuilder,
+  });
+
   static const _permission = PermissionRequestOption(
     androidPermission: AndroidPermission(
       type: RequestType.common,
       mediaLocation: false,
     ),
   );
+
   @override
   Future<GalleryAccess> access({bool request = false}) async {
     if (kIsWeb ||
@@ -33,8 +55,10 @@ class DeviceGalleryRepository implements GalleryRepository {
   }
 
   @override
-  Future<int?> mediaCount() =>
-      PhotoManager.getAssetCount(type: RequestType.common);
+  Future<int?> mediaCount() async {
+    if (mediaCountProvider != null) return mediaCountProvider!();
+    return PhotoManager.getAssetCount(type: RequestType.common);
+  }
 
   @override
   Future<List<GalleryAlbum>> albums({int? limit}) async {
@@ -135,13 +159,35 @@ class DeviceGalleryRepository implements GalleryRepository {
   }
 
   Future<List<MediaAsset>> _largestPage(int offset, int size) async {
-    final count = await PhotoManager.getAssetCount(type: RequestType.common);
-    if (_largestCache == null || _largestCache!.length != count) {
-      _largestCache = await _buildSizeIndex(count);
+    final count = await mediaCount() ?? 0;
+    final all = await _ensureLargestIndex(count);
+    if (offset >= all.length) return const [];
+    final end = (offset + size).clamp(0, all.length);
+    return all.sublist(offset, end);
+  }
+
+  Future<List<MediaAsset>> _ensureLargestIndex(int count) {
+    if (_largestCache != null && _largestCache!.length == count) {
+      return Future.value(_largestCache!);
     }
-    if (offset >= _largestCache!.length) return const [];
-    final end = (offset + size).clamp(0, _largestCache!.length);
-    return _largestCache!.sublist(offset, end);
+    if (_largestInFlight != null && _largestCount == count) {
+      return _largestInFlight!;
+    }
+    _largestCount = count;
+    final future = (sizeIndexBuilder != null
+            ? sizeIndexBuilder!(count)
+            : _buildSizeIndex(count))
+        .then((result) {
+      _largestCache = result;
+      _largestInFlight = null;
+      return result;
+    }).catchError((Object error) {
+      _largestInFlight = null;
+      _largestCount = null;
+      throw error;
+    });
+    _largestInFlight = future;
+    return future;
   }
 
   Future<List<MediaAsset>> _buildSizeIndex(int count) async {
@@ -157,7 +203,52 @@ class DeviceGalleryRepository implements GalleryRepository {
         ),
       );
     }
+    return _sizeIndexFromAssets(assets);
+  }
 
+  Future<List<MediaAsset>> _ensureAlbumSizeIndex(String albumId) {
+    final cached = _albumSizeCaches[albumId];
+    if (cached != null) return Future.value(cached);
+    final inFlight = _albumInFlight[albumId];
+    if (inFlight != null) return inFlight;
+    final future = (albumSizeIndexBuilder != null
+            ? albumSizeIndexBuilder!(albumId)
+            : _buildAlbumSizeIndex(albumId))
+        .then((result) {
+      _albumSizeCaches[albumId] = result;
+      _albumInFlight.remove(albumId);
+      return result;
+    }).catchError((Object error) {
+      _albumInFlight.remove(albumId);
+      throw error;
+    });
+    _albumInFlight[albumId] = future;
+    return future;
+  }
+
+  Future<List<MediaAsset>> _albumSizeIndex(String albumId) =>
+      _ensureAlbumSizeIndex(albumId);
+
+  Future<List<MediaAsset>> _buildAlbumSizeIndex(String albumId) async {
+    final path = await _albumPath(albumId);
+    if (path == null) return const [];
+    final count = await path.assetCountAsync;
+    if (count == 0) return const [];
+    final assets = <AssetEntity>[];
+    const queryBatchSize = 500;
+    for (var start = 0; start < count; start += queryBatchSize) {
+      assets.addAll(
+        await path.getAssetListRange(
+          start: start,
+          end: (start + queryBatchSize).clamp(0, count),
+          type: RequestType.common,
+        ),
+      );
+    }
+    return _sizeIndexFromAssets(assets);
+  }
+
+  Future<List<MediaAsset>> _sizeIndexFromAssets(List<AssetEntity> assets) async {
     final photos = <MediaAsset>[];
     const metadataBatchSize = 12;
     for (var start = 0; start < assets.length; start += metadataBatchSize) {
@@ -218,59 +309,36 @@ class DeviceGalleryRepository implements GalleryRepository {
   }
 
   @override
-  Future<List<String>> deleteMedia(List<String> ids) {
+  Future<List<String>> deleteMedia(List<String> ids) async {
+    final deleted = await (deleteMediaImpl != null
+        ? deleteMediaImpl!(ids)
+        : PhotoManager.editor.deleteWithIds(List.unmodifiable(ids)));
     _largestCache = null;
+    _largestCount = null;
+    _largestInFlight = null;
+    _albumSizeCaches.clear();
+    _albumInFlight.clear();
     _albumCache = null;
-    return PhotoManager.editor.deleteWithIds(List.unmodifiable(ids));
+    return deleted;
   }
 
   @override
   Future<void> manageLimited() async {
-    await PhotoManager.presentLimited(type: RequestType.common);
+    if (manageLimitedImpl != null) {
+      await manageLimitedImpl!();
+    } else {
+      await PhotoManager.presentLimited(type: RequestType.common);
+    }
     _largestCache = null;
+    _largestCount = null;
+    _largestInFlight = null;
+    _albumSizeCaches.clear();
+    _albumInFlight.clear();
     _albumCache = null;
   }
 
   @override
   Future<void> openSettings() => PhotoManager.openSetting();
-
-  Future<List<MediaAsset>> _albumSizeIndex(String albumId) async {
-    final path = await _albumPath(albumId);
-    if (path == null) return const [];
-    final count = await path.assetCountAsync;
-    if (count == 0) return const [];
-    final assets = <AssetEntity>[];
-    const queryBatchSize = 500;
-    for (var start = 0; start < count; start += queryBatchSize) {
-      assets.addAll(
-        await path.getAssetListRange(
-          start: start,
-          end: (start + queryBatchSize).clamp(0, count),
-          type: RequestType.common,
-        ),
-      );
-    }
-    final photos = <MediaAsset>[];
-    const metadataBatchSize = 12;
-    for (var start = 0; start < assets.length; start += metadataBatchSize) {
-      final end = (start + metadataBatchSize).clamp(0, assets.length);
-      final batch = assets.sublist(start, end);
-      photos.addAll(
-        await Future.wait(
-          batch.map((asset) async {
-            int? sizeBytes;
-            try {
-              sizeBytes = await asset.fileSize;
-            } catch (_) {
-              sizeBytes = null;
-            }
-            return _toMediaAsset(asset, sizeBytes: sizeBytes);
-          }),
-        ),
-      );
-    }
-    return sortMediaLargestFirst(photos);
-  }
 
   Future<AssetPathEntity?> _albumPath(
     String id, {
