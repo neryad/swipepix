@@ -201,7 +201,11 @@ class SwipePixApp extends ConsumerWidget {
           backgroundColor: palette.accent,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(46),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+          textStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(SwipeRadius.control),
           ),
@@ -210,7 +214,10 @@ class SwipePixApp extends ConsumerWidget {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(44),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          textStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            fontWeight: FontWeight.w800,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(SwipeRadius.control),
           ),
@@ -218,7 +225,10 @@ class SwipePixApp extends ConsumerWidget {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       dropdownMenuTheme: DropdownMenuThemeData(
