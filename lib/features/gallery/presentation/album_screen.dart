@@ -624,6 +624,7 @@ class MediaCover extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
     Widget placeholder() => ColoredBox(
       color: scheme.surfaceContainerHighest,
       child: Center(
@@ -633,23 +634,30 @@ class MediaCover extends ConsumerWidget {
         ),
       ),
     );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: media == null
-          ? placeholder()
-          : ref
-                .watch(thumbnailProvider(media!.id))
-                .when(
-                  data: (bytes) => bytes == null
-                      ? placeholder()
-                      : Image.memory(
-                          bytes,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => placeholder(),
-                        ),
-                  error: (_, _) => placeholder(),
-                  loading: () => placeholder(),
-                ),
+    final semanticsLabel = media == null
+        ? l.photo
+        : (media!.isVideo ? l.video : l.photo);
+    return Semantics(
+      image: !(media?.isVideo ?? false),
+      label: semanticsLabel,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: media == null
+            ? placeholder()
+            : ref
+                  .watch(thumbnailProvider(media!.id))
+                  .when(
+                    data: (bytes) => bytes == null
+                        ? placeholder()
+                        : Image.memory(
+                            bytes,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => placeholder(),
+                          ),
+                    error: (_, _) => placeholder(),
+                    loading: () => placeholder(),
+                  ),
+      ),
     );
   }
 }

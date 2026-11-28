@@ -695,17 +695,26 @@ class _HeaderIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox.square(
-      dimension: 40,
+      dimension: 48,
       child: IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
         style: IconButton.styleFrom(
-          backgroundColor: scheme.surfaceContainerLow.withValues(alpha: 0.76),
-          foregroundColor: scheme.onSurface,
+          minimumSize: const Size.square(48),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.padded,
           shape: const CircleBorder(),
         ),
-        iconSize: 20,
-        icon: Icon(icon),
+        icon: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow.withValues(alpha: 0.76),
+            shape: BoxShape.circle,
+          ),
+          child: SizedBox.square(
+            dimension: 40,
+            child: Icon(icon, size: 20, color: scheme.onSurface),
+          ),
+        ),
       ),
     );
   }
@@ -821,7 +830,7 @@ class SwipeActionBar extends StatelessWidget {
             ),
             const SizedBox(width: SwipeSpacing.sm),
             _CircleActionButton(
-              size: 44,
+              size: 48,
               onPressed: onUndo,
               tooltip: l.undo,
               icon: Icons.undo_rounded,

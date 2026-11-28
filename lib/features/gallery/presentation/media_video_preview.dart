@@ -68,6 +68,7 @@ class MediaVideoPreviewSheet extends ConsumerWidget {
                     MediaVideoBadge(duration: media.duration),
                     IconButton(
                       onPressed: () => Navigator.pop(context),
+                      tooltip: l.close,
                       icon: const Icon(Icons.close_rounded),
                     ),
                   ],

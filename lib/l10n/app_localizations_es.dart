@@ -296,6 +296,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cancel => 'Cancelar';
 
   @override
+  String get close => 'Cerrar';
+
+  @override
   String deleteSuccess(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

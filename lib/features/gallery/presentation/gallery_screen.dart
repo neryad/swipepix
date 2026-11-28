@@ -791,36 +791,44 @@ class _AlbumCover extends ConsumerWidget {
       color: scheme.surfaceContainerHighest,
       child: Icon(Icons.photo_library_outlined, color: scheme.onSurfaceVariant),
     );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(SwipeRadius.tile),
-      child: cover == null
-          ? placeholder()
-          : ref
-                .watch(thumbnailProvider(cover.id))
-                .when(
-                  data: (bytes) => bytes == null
-                      ? placeholder()
-                      : Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.memory(
-                              bytes,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => placeholder(),
-                            ),
-                            if (cover.isVideo)
-                              Positioned(
-                                top: SwipeSpacing.xs,
-                                right: SwipeSpacing.xs,
-                                child: MediaVideoBadge(
-                                  duration: cover.duration,
-                                ),
+    final l = AppLocalizations.of(context)!;
+    final semanticsLabel = cover == null
+        ? album.name
+        : '${album.name}, ${cover.isVideo ? l.video : l.photo}';
+    return Semantics(
+      image: true,
+      label: semanticsLabel,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(SwipeRadius.tile),
+        child: cover == null
+            ? placeholder()
+            : ref
+                  .watch(thumbnailProvider(cover.id))
+                  .when(
+                    data: (bytes) => bytes == null
+                        ? placeholder()
+                        : Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.memory(
+                                bytes,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => placeholder(),
                               ),
-                          ],
-                        ),
-                  error: (_, _) => placeholder(),
-                  loading: () => placeholder(),
-                ),
+                              if (cover.isVideo)
+                                Positioned(
+                                  top: SwipeSpacing.xs,
+                                  right: SwipeSpacing.xs,
+                                  child: MediaVideoBadge(
+                                    duration: cover.duration,
+                                  ),
+                                ),
+                            ],
+                          ),
+                    error: (_, _) => placeholder(),
+                    loading: () => placeholder(),
+                  ),
+      ),
     );
   }
 }
@@ -965,6 +973,7 @@ class _SortChip extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(SwipeRadius.chip),
           child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
             decoration: BoxDecoration(
               border: Border.all(
                 color: scheme.outlineVariant.withValues(alpha: 0.4),

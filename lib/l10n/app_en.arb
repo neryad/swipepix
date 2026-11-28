@@ -153,6 +153,7 @@
   },
   "deleting": "Waiting for system confirmation…",
   "cancel": "Cancel",
+  "close": "Close",
   "deleteSuccess": "{count, plural, =1{1 item was deleted} other{{count} items were deleted}}.",
   "@deleteSuccess": {
     "placeholders": {

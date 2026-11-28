@@ -153,6 +153,7 @@
   },
   "deleting": "Esperando confirmación del sistema…",
   "cancel": "Cancelar",
+  "close": "Cerrar",
   "deleteSuccess": "{count, plural, =1{Se borró 1 elemento} other{Se borraron {count} elementos}}.",
   "@deleteSuccess": {
     "placeholders": {
