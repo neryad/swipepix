@@ -156,96 +156,100 @@ class _SwipeDemoCardState extends State<_SwipeDemoCard>
         final angle = direction * 0.08 * wave;
         final deleteOpacity = direction < 0 ? wave : 0.0;
         final keepOpacity = direction > 0 ? wave : 0.0;
-        return ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 164),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                left: 26,
-                child: _DemoActionPill(
-                  icon: Icons.delete_outline_rounded,
-                  label: l.deleteOverlay,
-                  color: palette.delete,
-                  opacity: deleteOpacity,
-                ),
-              ),
-              Positioned(
-                right: 26,
-                child: _DemoActionPill(
-                  icon: Icons.check_rounded,
-                  label: l.keepOverlay,
-                  color: palette.keep,
-                  opacity: keepOpacity,
-                ),
-              ),
-              Transform.translate(
-                offset: Offset(dx, 0),
-                child: Transform.rotate(
-                  angle: angle,
-                  child: Container(
-                    width: 124,
-                    height: 152,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 28,
-                          offset: const Offset(0, 14),
-                        ),
-                      ],
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xfff97316),
-                          Color(0xff7c3aed),
-                          Color(0xff0f766e),
-                        ],
-                      ),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 164),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    left: 26,
+                    child: _DemoActionPill(
+                      icon: Icons.delete_outline_rounded,
+                      label: l.deleteOverlay,
+                      color: palette.delete,
+                      opacity: deleteOpacity,
                     ),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.12),
-                                  Colors.black.withValues(alpha: 0.28),
-                                ],
+                  ),
+                  Positioned(
+                    right: 26,
+                    child: _DemoActionPill(
+                      icon: Icons.check_rounded,
+                      label: l.keepOverlay,
+                      color: palette.keep,
+                      opacity: keepOpacity,
+                    ),
+                  ),
+                  Transform.translate(
+                    offset: Offset(dx, 0),
+                    child: Transform.rotate(
+                      angle: angle,
+                      child: Container(
+                        width: 124,
+                        height: 152,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 28,
+                              offset: const Offset(0, 14),
+                            ),
+                          ],
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xfff97316),
+                              Color(0xff7c3aed),
+                              Color(0xff0f766e),
+                            ],
+                          ),
+                        ),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(28),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.white.withValues(alpha: 0.12),
+                                      Colors.black.withValues(alpha: 0.28),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                            Center(
+                              child: Icon(
+                                Icons.photo_outlined,
+                                color: Colors.white.withValues(alpha: 0.82),
+                                size: 38,
+                              ),
+                            ),
+                          ],
                         ),
-                        Center(
-                          child: Icon(
-                            Icons.photo_outlined,
-                            color: Colors.white.withValues(alpha: 0.82),
-                            size: 38,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-              Positioned(
-                bottom: 0,
-                child: Text(
-                  l.swipeHint,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l.swipeHint,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w800,
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
