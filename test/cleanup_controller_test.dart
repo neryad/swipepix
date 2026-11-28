@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,16 @@ import 'package:swipepix/features/gallery/domain/gallery_repository.dart';
 import 'package:swipepix/core/data/local_store.dart';
 
 import 'gallery_controller_test.dart' show FakeGallery;
+
+class _SlowRestoreGallery extends FakeGallery {
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<List<MediaAsset>> resolveMedia(Iterable<String> ids) async {
+    await gate.future;
+    return super.resolveMedia(ids);
+  }
+}
 
 void main() {
   late FakeGallery repository;
@@ -304,5 +315,57 @@ void main() {
 
     final refreshed = albumContainer.read(galleryAlbumsProvider).requireValue;
     expect(refreshed.single.mediaCount, 0);
+  });
+
+  test('swipes are ignored while a restore is running', () async {
+    final store = MemoryLocalStore();
+    await store.setString(
+      LocalStoreKeys.cleanupSession,
+      jsonEncode({
+        'version': 1,
+        'index': 1,
+        'media': [
+          {
+            'id': 'one',
+            'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+          },
+          {
+            'id': 'two',
+            'createdAt': DateTime(2026, 1, 2).millisecondsSinceEpoch,
+          },
+        ],
+        'pending': ['one'],
+        'history': [
+          {'mediaId': 'one', 'decision': 'keep'},
+        ],
+        'source': {'type': 'library', 'sort': 'newest'},
+      }),
+    );
+    final slowRepository = _SlowRestoreGallery();
+    final restoreContainer = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(slowRepository),
+      ],
+    );
+    addTearDown(restoreContainer.dispose);
+    final restoreController = restoreContainer.read(cleanupProvider.notifier);
+
+    final restoring = restoreController.restore();
+    await Future<void>.delayed(Duration.zero);
+    final before = restoreContainer.read(cleanupProvider);
+    expect(before.restoring, isTrue);
+
+    restoreController.keep();
+    restoreController.undo();
+    restoreController.unmark('one');
+
+    final during = restoreContainer.read(cleanupProvider);
+    expect(during.index, before.index);
+    expect(during.history, before.history);
+    expect(during.pendingDeletion, before.pendingDeletion);
+
+    slowRepository.gate.complete();
+    await restoring;
   });
 }

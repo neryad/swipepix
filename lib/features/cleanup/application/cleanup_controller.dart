@@ -116,7 +116,7 @@ class CleanupController extends Notifier<CleanupState> {
 
   void _decide(CleanupDecision decision) {
     final photo = state.current;
-    if (photo == null || state.deleting) return;
+    if (photo == null || state.deleting || state.restoring) return;
     final pending = {...state.pendingDeletion};
     if (decision == CleanupDecision.markForDeletion) {
       pending.add(photo.id);
@@ -135,7 +135,7 @@ class CleanupController extends Notifier<CleanupState> {
   }
 
   void undo() {
-    if (!state.canUndo) return;
+    if (state.restoring || !state.canUndo) return;
     final last = state.history.last;
     final pending = {...state.pendingDeletion};
     if (last.decision == CleanupDecision.markForDeletion) {
@@ -153,6 +153,7 @@ class CleanupController extends Notifier<CleanupState> {
 
   void unmark(String id) {
     if (state.deleting ||
+        state.restoring ||
         state.loadingNextBatch ||
         !state.pendingDeletion.contains(id)) {
       return;
