@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- Fixed CleanupScreen deck crash on viewports shorter than 360 px.
+- Fixed pagination offset drift after deletions by paginating on absolute offsets.
+- Fixed "Back to library" discarding a marked selection without confirmation.
+- Fixed negative saved session index producing an empty cleanup session.
+- Fixed stale album metadata after deleting pending photos.
+- Fixed swipes overwriting an in-progress restore.
+
 ### Added
 
 - Added SwipePix native launcher icons for Android and iOS.
