@@ -29,9 +29,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gallery => 'Tu galería';
 
   @override
-  String get libraryTitle => 'Biblioteca';
-
-  @override
   String get recentPhotos => 'Medios recientes';
 
   @override
@@ -45,9 +42,6 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get galleryHeroTitle => 'Lista para limpiar';
 
   @override
   String get permissionIntro =>
@@ -104,10 +98,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loadingMorePhotos => 'Cargando más medios…';
 
   @override
-  String get readOnly =>
-      'Deslizar solo marca elementos; borrar siempre requiere revisión y confirmación.';
-
-  @override
   String get language => 'Idioma';
 
   @override
@@ -127,10 +117,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get photo => 'Foto';
-
-  @override
-  String get sessionSettings =>
-      'Estas preferencias se guardan en este dispositivo.';
 
   @override
   String get startCleanup => 'Empezar a revisar';
@@ -180,11 +166,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String reviewedShort(int current, int total) {
     return '$current de $total revisadas';
-  }
-
-  @override
-  String loadedSessionCount(int count) {
-    return 'Revisarás los $count elementos cargados.';
   }
 
   @override
@@ -298,9 +279,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get removeFromDelete => 'Conservar este elemento';
 
   @override
-  String get deleteSelected => 'Borrar elementos seleccionados';
-
-  @override
   String deleteReviewedPhotos(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -315,24 +293,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleting => 'Esperando confirmación del sistema…';
 
   @override
-  String get confirmDeleteTitle => '¿Borrar definitivamente?';
-
-  @override
-  String confirmDeleteBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count elementos',
-      one: '1 elemento',
-    );
-    return 'Se solicitará borrar $_temp0 del dispositivo. El sistema puede pedir otra confirmación.';
-  }
-
-  @override
   String get cancel => 'Cancelar';
-
-  @override
-  String get confirmDelete => 'Confirmar borrado';
 
   @override
   String deleteSuccess(int count) {
@@ -348,10 +309,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get deletePartial =>
       'Algunos elementos no se borraron o se canceló la confirmación. Siguen en la lista.';
-
-  @override
-  String get deleteAccessLost =>
-      'No se pudo borrar. Revisa el permiso de galería y vuelve a intentarlo.';
 
   @override
   String get previewUnavailable => 'No se pudo cargar este elemento.';
@@ -375,14 +332,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get continueCleanup => 'Continuar limpieza';
 
   @override
-  String continueCleanupDetail(int current, int total) {
-    return 'Progreso guardado: $current de $total';
-  }
-
-  @override
-  String get restoringSession => 'Comprobando medios…';
-
-  @override
   String get sessionUnavailable =>
       'No se pudo recuperar la sesión. Revisa el permiso de galería.';
 
@@ -398,13 +347,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get viewIntroduction => 'Ver introducción';
-
-  @override
-  String get savedCleanupTitle => 'Sesión de limpieza';
-
-  @override
-  String get noSavedCleanup =>
-      'No hay una limpieza pendiente. Empieza una nueva para guardar tu progreso.';
 
   @override
   String get youWillFree => 'Liberarás aproximadamente:';
@@ -450,11 +392,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get media => 'Medio';
-
-  @override
-  String videoDuration(String duration) {
-    return '$duration';
-  }
 
   @override
   String get videoPreviewTitle => 'Vista previa de video';

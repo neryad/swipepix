@@ -134,12 +134,6 @@ abstract class AppLocalizations {
   /// **'Your library'**
   String get gallery;
 
-  /// No description provided for @libraryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Library'**
-  String get libraryTitle;
-
   /// No description provided for @recentPhotos.
   ///
   /// In en, this message translates to:
@@ -151,12 +145,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No media yet} =1{1 item} other{{count} items}}'**
   String photoSummary(int count);
-
-  /// No description provided for @galleryHeroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to clean'**
-  String get galleryHeroTitle;
 
   /// No description provided for @permissionIntro.
   ///
@@ -254,12 +242,6 @@ abstract class AppLocalizations {
   /// **'Loading more media…'**
   String get loadingMorePhotos;
 
-  /// No description provided for @readOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Swiping only marks items; deletion always requires review and confirmation.'**
-  String get readOnly;
-
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
@@ -301,12 +283,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo'**
   String get photo;
-
-  /// No description provided for @sessionSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'These preferences are saved on this device.'**
-  String get sessionSettings;
 
   /// No description provided for @startCleanup.
   ///
@@ -385,12 +361,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{current} of {total} reviewed'**
   String reviewedShort(int current, int total);
-
-  /// No description provided for @loadedSessionCount.
-  ///
-  /// In en, this message translates to:
-  /// **'You will review the {count} loaded items.'**
-  String loadedSessionCount(int count);
 
   /// No description provided for @cleanupTitle.
   ///
@@ -560,12 +530,6 @@ abstract class AppLocalizations {
   /// **'Keep this item'**
   String get removeFromDelete;
 
-  /// No description provided for @deleteSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete selected items'**
-  String get deleteSelected;
-
   /// No description provided for @deleteReviewedPhotos.
   ///
   /// In en, this message translates to:
@@ -578,29 +542,11 @@ abstract class AppLocalizations {
   /// **'Waiting for system confirmation…'**
   String get deleting;
 
-  /// No description provided for @confirmDeleteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete permanently?'**
-  String get confirmDeleteTitle;
-
-  /// No description provided for @confirmDeleteBody.
-  ///
-  /// In en, this message translates to:
-  /// **'SwipePix will request deletion of {count, plural, =1{1 item} other{{count} items}} from the device. The system may ask for another confirmation.'**
-  String confirmDeleteBody(int count);
-
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
-
-  /// No description provided for @confirmDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm deletion'**
-  String get confirmDelete;
 
   /// No description provided for @deleteSuccess.
   ///
@@ -613,12 +559,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some items were not deleted or confirmation was canceled. They remain in the list.'**
   String get deletePartial;
-
-  /// No description provided for @deleteAccessLost.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not delete. Check library access and try again.'**
-  String get deleteAccessLost;
 
   /// No description provided for @previewUnavailable.
   ///
@@ -662,18 +602,6 @@ abstract class AppLocalizations {
   /// **'Continue cleanup'**
   String get continueCleanup;
 
-  /// No description provided for @continueCleanupDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved progress: {current} of {total}'**
-  String continueCleanupDetail(int current, int total);
-
-  /// No description provided for @restoringSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking media…'**
-  String get restoringSession;
-
   /// No description provided for @sessionUnavailable.
   ///
   /// In en, this message translates to:
@@ -703,18 +631,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View introduction'**
   String get viewIntroduction;
-
-  /// No description provided for @savedCleanupTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Cleanup session'**
-  String get savedCleanupTitle;
-
-  /// No description provided for @noSavedCleanup.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no cleanup in progress. Start a new one to save your progress.'**
-  String get noSavedCleanup;
 
   /// No description provided for @youWillFree.
   ///
@@ -799,12 +715,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Media'**
   String get media;
-
-  /// No description provided for @videoDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'{duration}'**
-  String videoDuration(String duration);
 
   /// No description provided for @videoPreviewTitle.
   ///

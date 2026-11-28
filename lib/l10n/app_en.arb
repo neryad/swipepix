@@ -6,7 +6,6 @@
   "safety": "You stay in control. Swiping only marks items. Deleting requires a separate review and confirmation.",
   "connect": "Explore my library",
   "gallery": "Your library",
-  "libraryTitle": "Library",
   "recentPhotos": "Recent media",
   "photoSummary": "{count, plural, =0{No media yet} =1{1 item} other{{count} items}}",
   "@photoSummary": {
@@ -16,7 +15,6 @@
       }
     }
   },
-  "galleryHeroTitle": "Ready to clean",
   "permissionIntro": "Allow access to view your library. You can share only the photos and videos you choose.",
   "allow": "Allow photo and video access",
   "settings": "Settings",
@@ -33,7 +31,6 @@
   "refresh": "Refresh library",
   "more": "Load more media",
   "loadingMorePhotos": "Loading more media…",
-  "readOnly": "Swiping only marks items; deletion always requires review and confirmation.",
   "language": "Language",
   "system": "System default",
   "theme": "Appearance",
@@ -41,7 +38,6 @@
   "dark": "Dark",
   "thumbnailError": "Preview unavailable",
   "photo": "Photo",
-  "sessionSettings": "These preferences are saved on this device.",
   "startCleanup": "Start reviewing",
   "quickCleanup": "Quick cleanup",
   "allPhotos": "All media",
@@ -68,14 +64,6 @@
         "type": "int"
       },
       "total": {
-        "type": "int"
-      }
-    }
-  },
-  "loadedSessionCount": "You will review the {count} loaded items.",
-  "@loadedSessionCount": {
-    "placeholders": {
-      "count": {
         "type": "int"
       }
     }
@@ -155,7 +143,6 @@
   "deleteReviewTitle": "Review before deleting",
   "deleteReviewSafety": "These items have not been deleted yet. Remove anything you want to keep.",
   "removeFromDelete": "Keep this item",
-  "deleteSelected": "Delete selected items",
   "deleteReviewedPhotos": "{count, plural, =1{Delete 1 reviewed item} other{Delete {count} reviewed items}}",
   "@deleteReviewedPhotos": {
     "placeholders": {
@@ -165,17 +152,7 @@
     }
   },
   "deleting": "Waiting for system confirmation…",
-  "confirmDeleteTitle": "Delete permanently?",
-  "confirmDeleteBody": "SwipePix will request deletion of {count, plural, =1{1 item} other{{count} items}} from the device. The system may ask for another confirmation.",
-  "@confirmDeleteBody": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "cancel": "Cancel",
-  "confirmDelete": "Confirm deletion",
   "deleteSuccess": "{count, plural, =1{1 item was deleted} other{{count} items were deleted}}.",
   "@deleteSuccess": {
     "placeholders": {
@@ -185,7 +162,6 @@
     }
   },
   "deletePartial": "Some items were not deleted or confirmation was canceled. They remain in the list.",
-  "deleteAccessLost": "Could not delete. Check library access and try again.",
   "previewUnavailable": "This item could not be loaded.",
   "sortBy": "Sort by",
   "newestFirst": "Newest first",
@@ -193,25 +169,11 @@
   "largestFirst": "Largest first",
   "calculatingSizes": "Calculating library sizes…",
   "continueCleanup": "Continue cleanup",
-  "continueCleanupDetail": "Saved progress: {current} of {total}",
-  "@continueCleanupDetail": {
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "restoringSession": "Checking media…",
   "sessionUnavailable": "Could not restore the session. Check library access.",
   "startNewCleanup": "Start a new cleanup",
   "replaceSessionTitle": "Replace the saved session?",
   "replaceSessionBody": "Progress and marked items from the previous session will be lost. Nothing will be deleted.",
   "viewIntroduction": "View introduction",
-  "savedCleanupTitle": "Cleanup session",
-  "noSavedCleanup": "There is no cleanup in progress. Start a new one to save your progress.",
   "youWillFree": "You'll free approximately:",
   "about": "About",
   "version": "Version",
@@ -226,14 +188,6 @@
   "legalUpdated": "Last updated: September 25, 2026",
   "video": "Video",
   "media": "Media",
-  "videoDuration": "{duration}",
-  "@videoDuration": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
   "videoPreviewTitle": "Video preview",
   "loadingVideo": "Loading video…",
   "videoPreviewUnavailable": "This video could not be played."

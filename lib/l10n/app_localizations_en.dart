@@ -29,9 +29,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gallery => 'Your library';
 
   @override
-  String get libraryTitle => 'Library';
-
-  @override
   String get recentPhotos => 'Recent media';
 
   @override
@@ -45,9 +42,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get galleryHeroTitle => 'Ready to clean';
 
   @override
   String get permissionIntro =>
@@ -104,10 +98,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadingMorePhotos => 'Loading more media…';
 
   @override
-  String get readOnly =>
-      'Swiping only marks items; deletion always requires review and confirmation.';
-
-  @override
   String get language => 'Language';
 
   @override
@@ -127,9 +117,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photo => 'Photo';
-
-  @override
-  String get sessionSettings => 'These preferences are saved on this device.';
 
   @override
   String get startCleanup => 'Start reviewing';
@@ -178,11 +165,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String reviewedShort(int current, int total) {
     return '$current of $total reviewed';
-  }
-
-  @override
-  String loadedSessionCount(int count) {
-    return 'You will review the $count loaded items.';
   }
 
   @override
@@ -295,9 +277,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeFromDelete => 'Keep this item';
 
   @override
-  String get deleteSelected => 'Delete selected items';
-
-  @override
   String deleteReviewedPhotos(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -312,24 +291,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleting => 'Waiting for system confirmation…';
 
   @override
-  String get confirmDeleteTitle => 'Delete permanently?';
-
-  @override
-  String confirmDeleteBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
-    return 'SwipePix will request deletion of $_temp0 from the device. The system may ask for another confirmation.';
-  }
-
-  @override
   String get cancel => 'Cancel';
-
-  @override
-  String get confirmDelete => 'Confirm deletion';
 
   @override
   String deleteSuccess(int count) {
@@ -345,10 +307,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deletePartial =>
       'Some items were not deleted or confirmation was canceled. They remain in the list.';
-
-  @override
-  String get deleteAccessLost =>
-      'Could not delete. Check library access and try again.';
 
   @override
   String get previewUnavailable => 'This item could not be loaded.';
@@ -372,14 +330,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueCleanup => 'Continue cleanup';
 
   @override
-  String continueCleanupDetail(int current, int total) {
-    return 'Saved progress: $current of $total';
-  }
-
-  @override
-  String get restoringSession => 'Checking media…';
-
-  @override
   String get sessionUnavailable =>
       'Could not restore the session. Check library access.';
 
@@ -395,13 +345,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewIntroduction => 'View introduction';
-
-  @override
-  String get savedCleanupTitle => 'Cleanup session';
-
-  @override
-  String get noSavedCleanup =>
-      'There is no cleanup in progress. Start a new one to save your progress.';
 
   @override
   String get youWillFree => 'You\'ll free approximately:';
@@ -447,11 +390,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get media => 'Media';
-
-  @override
-  String videoDuration(String duration) {
-    return '$duration';
-  }
 
   @override
   String get videoPreviewTitle => 'Video preview';
