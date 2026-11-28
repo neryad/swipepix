@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Stopped onboarding demo caption overlapping the card at larger text scaling.
+- Clipped start-review button to its rounded shape.
+- Used the app font explicitly on themed buttons.
+- Improved letterboxed swipe photo background with a subtle accent/surface gradient.
+- Improved gallery size badge contrast and access chip wrapping.
 - Disabled Android app backup of local session data (`android:allowBackup="false"`).
 - Cached size index per album and shared in-flight builds in the gallery repository.
 - Paginated album detail by offset with deduplication.
