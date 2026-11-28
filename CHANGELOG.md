@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- Cached size index per album and shared in-flight builds in the gallery repository.
+- Paginated album detail by offset with deduplication.
+- Next-batch availability in cleanup now depends on the session source.
+- Next-batch load errors are surfaced with retry.
+- Swipe card now renders a single image.
+- Album metadata is loaded in parallel batches.
+
+
 - Inconsistent persisted sessions are discarded instead of partially loaded.
 - loadNextBatch now keeps stored media and progress consistent after loading a new batch.
 - Cleanup progress persistence is debounced and flushed on pause/inactive/detached/dispose.
