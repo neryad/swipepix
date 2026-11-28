@@ -345,4 +345,70 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
+
+  testWidgets('back to library warns before discarding marked items', (
+    tester,
+  ) async {
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    container.read(localeProvider.notifier).select(const Locale('en'));
+    final cleanup = container.read(cleanupProvider.notifier);
+    cleanup.start([MediaAsset(id: 'one', createdAt: DateTime(2026, 1, 1))]);
+    cleanup.markForDeletion();
+    container.read(routerProvider).go('/cleanup');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SwipePixApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Back to library'), 200);
+    await tester.tap(find.text('Back to library'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard selection?'), findsOneWidget);
+    expect(container.read(cleanupProvider).pendingDeletion, {'one'});
+
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Review before deleting'), findsOneWidget);
+    expect(container.read(cleanupProvider).pendingDeletion, {'one'});
+  });
+
+  testWidgets('back to library leaves directly when nothing is marked', (
+    tester,
+  ) async {
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    container.read(localeProvider.notifier).select(const Locale('en'));
+    final cleanup = container.read(cleanupProvider.notifier);
+    cleanup.start([MediaAsset(id: 'one', createdAt: DateTime(2026, 1, 1))]);
+    cleanup.keep();
+    container.read(routerProvider).go('/cleanup');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SwipePixApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Back to library'), 200);
+    await tester.tap(find.text('Back to library'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recent media'), findsOneWidget);
+    expect(container.read(cleanupProvider).hasSession, isFalse);
+  });
 }

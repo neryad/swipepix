@@ -140,6 +140,17 @@
   "loadingNextBatch": "Buscando más medios…",
   "noMorePhotos": "No hay más elementos nuevos para revisar",
   "backToGallery": "Volver a la galería",
+  "discardSelectionTitle": "¿Descartar la selección?",
+  "discardSelectionBody": "{count, plural, =1{Tienes 1 elemento marcado para borrar.} other{Tienes {count} elementos marcados para borrar.}}",
+  "@discardSelectionBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewSelection": "Revisar",
+  "discardSelection": "Descartar",
   "deleteReviewTitle": "Revisión antes de borrar",
   "deleteReviewSafety": "Estos elementos todavía no se han borrado. Quita cualquiera que quieras conservar.",
   "removeFromDelete": "Conservar este elemento",

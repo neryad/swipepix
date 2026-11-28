@@ -262,6 +262,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backToGallery => 'Back to library';
 
   @override
+  String get discardSelectionTitle => 'Discard selection?';
+
+  @override
+  String discardSelectionBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count items marked for deletion.',
+      one: 'You have 1 item marked for deletion.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewSelection => 'Review';
+
+  @override
+  String get discardSelection => 'Discard';
+
+  @override
   String get deleteReviewTitle => 'Review before deleting';
 
   @override

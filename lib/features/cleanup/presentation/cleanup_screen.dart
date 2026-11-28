@@ -81,10 +81,8 @@ class CleanupScreen extends ConsumerWidget {
                           }
                         }
                       : null,
-                  onBack: () {
-                    controller.discardSession();
-                    context.go(AppRoutes.gallery);
-                  },
+                  onBack: () =>
+                      _backToLibrary(context, controller, pendingCount),
                 )
               : _ReviewDeck(
                   state: state,
@@ -101,7 +99,46 @@ class CleanupScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _backToLibrary(
+    BuildContext context,
+    CleanupController controller,
+    int pendingCount,
+  ) async {
+    final l = AppLocalizations.of(context)!;
+    if (pendingCount > 0) {
+      final action = await showDialog<_DiscardAction>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.discardSelectionTitle),
+          content: Text(l.discardSelectionBody(pendingCount)),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, _DiscardAction.review),
+              child: Text(l.reviewSelection),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, _DiscardAction.discard),
+              child: Text(l.discardSelection),
+            ),
+          ],
+        ),
+      );
+      if (!context.mounted) return;
+      if (action == _DiscardAction.review) {
+        context.push(AppRoutes.cleanupReview);
+        return;
+      }
+      if (action != _DiscardAction.discard) return;
+    }
+    controller.discardSession();
+    context.go(AppRoutes.gallery);
+  }
 }
+
+enum _DiscardAction { review, discard }
 
 class _ReviewDeck extends StatefulWidget {
   const _ReviewDeck({

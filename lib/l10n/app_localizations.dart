@@ -512,6 +512,30 @@ abstract class AppLocalizations {
   /// **'Back to library'**
   String get backToGallery;
 
+  /// No description provided for @discardSelectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard selection?'**
+  String get discardSelectionTitle;
+
+  /// No description provided for @discardSelectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have 1 item marked for deletion.} other{You have {count} items marked for deletion.}}'**
+  String discardSelectionBody(int count);
+
+  /// No description provided for @reviewSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get reviewSelection;
+
+  /// No description provided for @discardSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardSelection;
+
   /// No description provided for @deleteReviewTitle.
   ///
   /// In en, this message translates to:
