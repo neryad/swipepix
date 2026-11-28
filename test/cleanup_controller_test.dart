@@ -1282,6 +1282,47 @@ void main() {
     expect(store.progressWrites, progressBefore);
   });
 
+  test(
+    'flushPersistence on restored session without changes does not modify keys',
+    () async {
+      final store = MemoryLocalStore();
+      final repo = FakeGallery();
+      final first = ProviderContainer(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          galleryRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(first.dispose);
+      final firstController = first.read(cleanupProvider.notifier);
+      firstController.start([
+        MediaAsset(id: '1', createdAt: DateTime(2026, 1, 1)),
+        MediaAsset(id: '2', createdAt: DateTime(2026, 1, 2)),
+      ]);
+      await firstController.flushPersistence();
+      final mediaBefore = store.getString(LocalStoreKeys.cleanupSessionMedia);
+      final progressBefore = store.getString(
+        LocalStoreKeys.cleanupSessionProgress,
+      );
+
+      final second = ProviderContainer(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          galleryRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(second.dispose);
+      final secondController = second.read(cleanupProvider.notifier);
+      await secondController.flushPersistence();
+
+      expect(store.getString(LocalStoreKeys.cleanupSessionMedia), mediaBefore);
+      expect(
+        store.getString(LocalStoreKeys.cleanupSessionProgress),
+        progressBefore,
+      );
+    },
+  );
+
   test('flushPersistence with no pending progress does not write', () async {
     final store = _CountingLocalStore();
     final repo = FakeGallery();

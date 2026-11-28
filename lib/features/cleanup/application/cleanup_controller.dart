@@ -150,7 +150,9 @@ class CleanupController extends Notifier<CleanupState>
       _progressTimer?.cancel();
       _progressTimer = null;
     });
-    return _decodeSession();
+    final initial = _decodeSession();
+    _cachedState = initial;
+    return initial;
   }
 
   @override
