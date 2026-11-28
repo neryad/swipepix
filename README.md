@@ -1,6 +1,6 @@
 # SwipePix
 
-SwipePix es una app Flutter para revisar fotos de forma rápida, marcar candidatas con swipe y borrarlas de forma segura después de revisar la selección.
+SwipePix es una app Flutter para revisar fotos y vídeos de forma rápida, marcar candidatos con swipe y borrarlos de forma segura después de revisar la selección.
 
 ## Ejecutar
 
@@ -22,15 +22,16 @@ Ejecutar estos comandos desde la carpeta que contiene este README. Se incluye `p
 - Navegación con go_router: bienvenida, galería y ajustes.
 - Riverpod para dependencias, estado de galería y preferencias.
 - ES/EN con ARB y generación oficial de Flutter; claro/oscuro/sistema.
-- Adaptador real photo_manager: solo imágenes, sin ubicación ni vídeos.
+- Adaptador real photo_manager: imágenes y vídeos (`RequestType.common`), sin ubicación.
 - Acceso completo, limitado, denegado, restringido y no solicitado.
 - Permiso solicitado por acción explícita; relectura al regresar a la app.
 - Selección limitada, ajustes del dispositivo, vacío, error y reintento.
-- Miniaturas de 256 px y páginas de 60 fotos, más recientes primero.
-- Carga automática de otra página al acercarse al final de la galería, conservando visibles las fotos ya cargadas.
+- Miniaturas de 256 px y páginas de 60 elementos, más recientes primero.
+- Paginación por offset absoluto (`pageFrom`/`albumPageFrom`) para evitar saltos o duplicados tras borrados; la carga automática conserva visibles los elementos ya cargados.
 - Protección contra respuestas antiguas y limpieza de fotos al revocar acceso.
 - Cadenas nativas de permiso iOS ES/EN (siguen el idioma del sistema).
 - Swipe a la izquierda para marcar y a la derecha para conservar, con botones equivalentes y deshacer.
+- Layout de limpieza compatible con orientación portrait en iPhone y viewports compactos.
 - Revisión separada para retirar candidatas antes de borrar.
 - Flujo de borrado simplificado: no hay alerta interna redundante después de la revisión.
 - La pantalla de revisión funciona como confirmación interna; el botón rojo solicita el borrado al sistema.
@@ -39,7 +40,7 @@ Ejecutar estos comandos desde la carpeta que contiene este README. Se incluye `p
 - Orden por fecha, en ambas direcciones, usando la consulta nativa de la galería.
 - Orden global por tamaño real del archivo, calculado por lotes y mostrado en las miniaturas.
 - Onboarding mostrado una sola vez; idioma, tema y orden guardados localmente.
-- Sesión de swipe persistente con opción de continuar o empezar de nuevo.
+- Sesión de swipe persistente con opción de continuar o empezar de nuevo, guardada en dos claves (`cleanupSessionMedia` y `cleanupSessionProgress`) con migración legacy, escritura serializada y debounce de progreso (flush en pausa/background/dispose/borrado).
 - Revalidación de permisos e IDs al continuar: las fotos inaccesibles se retiran y el índice se ajusta.
 - Tarjeta de sesión siempre visible en la galería, con estado vacío o progreso guardado.
 - Acceso a “Ver introducción” desde Ajustes después de completar el onboarding.
@@ -76,7 +77,7 @@ Los widgets no llaman al plugin. El controlador depende de un repositorio sustit
 ## Verificación actual
 
 - `flutter analyze`: sin incidencias.
-- `flutter test`: 33 pruebas aprobadas (permisos, revocación, errores, paginación automática, lotes sin duplicados, ordenamiento, persistencia, restauración, onboarding accesible, navegación, ES/EN, swipe, revisión y borrado parcial).
+- `flutter test`: suite de pruebas automatizadas aprobada (ejecuta `flutter test`).
 - `flutter build apk --debug`: compila correctamente.
 - Android muestra un warning conocido de `photo_manager` sobre Kotlin Gradle Plugin. No bloquea el build actual, pero debe revisarse antes de release.
 - Las pruebas automatizadas utilizan repositorios simulados: no sustituyen la prueba de permisos nativos en Android/iOS.
