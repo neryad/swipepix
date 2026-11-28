@@ -579,15 +579,7 @@ class _QuickCleanup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(child: _SectionTitle(title: l.quickCleanup)),
-            TextButton(
-              onPressed: () => context.push(AppRoutes.albums),
-              child: Text(l.seeAll),
-            ),
-          ],
-        ),
+        _SectionTitle(title: l.quickCleanup),
         const SizedBox(height: SwipeSpacing.sm),
         Wrap(
           spacing: SwipeSpacing.sm,

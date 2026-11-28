@@ -11,45 +11,61 @@ import 'package:swipepix/features/settings/application/preferences.dart';
 import 'gallery_controller_test.dart' show FakeGallery;
 
 void main() {
-  testWidgets('U2 see all is a text button navigating to albums', (
-    tester,
-  ) async {
-    final repo = FakeGallery()
-      ..fakeAlbums = [
-        GalleryAlbum(
-          id: 'a1',
-          name: 'Camera',
-          mediaCount: 1,
-          coverMedia: MediaAsset(id: 'p1', createdAt: DateTime(2026)),
+  testWidgets(
+    'U2 quick cleanup has no See all; albums keeps See all and navigates',
+    (tester) async {
+      final repo = FakeGallery()
+        ..fakeAlbums = [
+          GalleryAlbum(
+            id: 'a1',
+            name: 'Camera',
+            mediaCount: 1,
+            coverMedia: MediaAsset(id: 'p1', createdAt: DateTime(2026)),
+          ),
+        ];
+      final container = ProviderContainer(
+        overrides: [
+          galleryRepositoryProvider.overrideWithValue(repo),
+          localStoreProvider.overrideWithValue(MemoryLocalStore()),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(onboardingProvider.notifier).complete();
+      container.read(localeProvider.notifier).select(const Locale('en'));
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const SwipePixApp(),
         ),
-      ];
-    final container = ProviderContainer(
-      overrides: [
-        galleryRepositoryProvider.overrideWithValue(repo),
-        localStoreProvider.overrideWithValue(MemoryLocalStore()),
-      ],
-    );
-    addTearDown(container.dispose);
-    container.read(onboardingProvider.notifier).complete();
-    container.read(localeProvider.notifier).select(const Locale('en'));
+      );
+      await tester.pumpAndSettle();
+      container.read(routerProvider).go('/gallery');
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const SwipePixApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    container.read(routerProvider).go('/gallery');
-    await tester.pumpAndSettle();
+      expect(find.text('Quick cleanup'), findsOneWidget);
+      final quickCleanupSection = find
+          .ancestor(
+            of: find.text('Quick cleanup'),
+            matching: find.byType(Column),
+          )
+          .first;
+      expect(
+        find.descendant(
+          of: quickCleanupSection,
+          matching: find.text('See all'),
+        ),
+        findsNothing,
+      );
 
-    final seeAll = find.widgetWithText(TextButton, 'See all');
-    expect(seeAll, findsWidgets);
-    await tester.ensureVisible(seeAll.first);
-    await tester.tap(seeAll.first);
-    await tester.pumpAndSettle();
-    expect(find.text('Albums'), findsOneWidget);
-  });
+      final seeAll = find.widgetWithText(TextButton, 'See all');
+      expect(seeAll, findsOneWidget);
+      await tester.ensureVisible(seeAll);
+      await tester.tap(seeAll);
+      await tester.pumpAndSettle();
+      expect(find.text('Albums'), findsOneWidget);
+    },
+  );
 
   testWidgets('U4 delete review has no fake chevron', (tester) async {
     final repo = FakeGallery();
