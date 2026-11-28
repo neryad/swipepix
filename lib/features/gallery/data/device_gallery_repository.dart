@@ -5,6 +5,7 @@ import 'package:photo_manager/photo_manager.dart';
 import '../domain/gallery_repository.dart';
 
 class DeviceGalleryRepository implements GalleryRepository {
+  static const int photoAlbumType = 1; // PhotoManager marks user photo albums with albumType == 1.
   List<MediaAsset>? _largestCache;
   int? _largestCount;
   Future<List<MediaAsset>>? _largestInFlight;
@@ -20,12 +21,17 @@ class DeviceGalleryRepository implements GalleryRepository {
   Future<List<MediaAsset>> Function(int count)? sizeIndexBuilder;
   Future<List<MediaAsset>> Function(String albumId)? albumSizeIndexBuilder;
 
+  Future<List<AssetPathEntity>> Function()? albumPathsProvider;
+  Future<GalleryAlbum?> Function(AssetPathEntity path)? albumLoader;
+
   DeviceGalleryRepository({
     this.mediaCountProvider,
     this.deleteMediaImpl,
     this.manageLimitedImpl,
     this.sizeIndexBuilder,
     this.albumSizeIndexBuilder,
+    this.albumPathsProvider,
+    this.albumLoader,
   });
 
   static const _permission = PermissionRequestOption(
@@ -62,35 +68,51 @@ class DeviceGalleryRepository implements GalleryRepository {
 
   @override
   Future<List<GalleryAlbum>> albums({int? limit}) async {
-    final paths = await _loadAlbumPaths(
-      filterOption: _filterForSort(GallerySort.newest),
-    );
-    final albums = <GalleryAlbum>[];
-    for (final path in paths) {
-      if (limit != null && albums.length >= limit) break;
-      try {
-        final count = await path.assetCountAsync;
-        if (count <= 0) continue;
-        final coverAssets = await path.getAssetListPaged(
-          page: 0,
-          size: 1,
-          type: RequestType.common,
-        );
-        albums.add(
-          GalleryAlbum(
-            id: path.id,
-            name: path.name,
-            mediaCount: count,
-            coverMedia: coverAssets.isEmpty
-                ? null
-                : _toMediaAsset(coverAssets[0]),
-          ),
-        );
-      } catch (_) {
-        continue;
+    final paths = albumPathsProvider != null
+        ? await albumPathsProvider!()
+        : await _loadAlbumPaths(
+            filterOption: _filterForSort(GallerySort.newest),
+          );
+    final filtered = paths
+        .where((path) => path.albumType == photoAlbumType && !path.isAll)
+        .toList(growable: false);
+
+    final result = <GalleryAlbum>[];
+    const batchSize = 6;
+    for (var i = 0; i < filtered.length; i += batchSize) {
+      if (limit != null && result.length >= limit) break;
+      final batch = filtered.skip(i).take(batchSize).toList(growable: false);
+      final loaded = await Future.wait(
+        batch.map((path) async {
+          try {
+            if (albumLoader != null) return await albumLoader!(path);
+            final count = await path.assetCountAsync;
+            if (count <= 0) return null;
+            final coverAssets = await path.getAssetListPaged(
+              page: 0,
+              size: 1,
+              type: RequestType.common,
+            );
+            return GalleryAlbum(
+              id: path.id,
+              name: path.name,
+              mediaCount: count,
+              coverMedia: coverAssets.isEmpty
+                  ? null
+                  : _toMediaAsset(coverAssets[0]),
+            );
+          } catch (_) {
+            return null;
+          }
+        }),
+      );
+      for (final album in loaded) {
+        if (album != null) result.add(album);
+        if (limit != null && result.length >= limit) break;
       }
     }
-    return List.unmodifiable(albums);
+    final output = limit == null ? result : result.take(limit).toList();
+    return List.unmodifiable(output);
   }
 
   @override
@@ -372,7 +394,7 @@ class DeviceGalleryRepository implements GalleryRepository {
       filterOption: filterOption ?? _filterForSort(GallerySort.newest),
     );
     _albumCache = paths
-        .where((path) => path.albumType == 1 && !path.isAll)
+        .where((path) => path.albumType == photoAlbumType && !path.isAll)
         .toList(growable: false);
     return _albumCache!;
   }
