@@ -269,4 +269,40 @@ void main() {
       expect(restored.history, isEmpty);
     },
   );
+
+  test('deleting media refreshes album metadata', () async {
+    final store = MemoryLocalStore();
+    repository.fakeAlbums = [
+      GalleryAlbum(id: 'album', name: 'Album', mediaCount: 2),
+    ];
+    final albumContainer = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(albumContainer.dispose);
+    final subscription = albumContainer.listen(
+      galleryAlbumsProvider,
+      (_, _) {},
+    );
+    addTearDown(subscription.close);
+
+    final initial = await albumContainer.read(galleryAlbumsProvider.future);
+    expect(initial.single.mediaCount, 2);
+
+    final albumController = albumContainer.read(cleanupProvider.notifier);
+    albumController.start(photos.take(2));
+    albumController.markForDeletion();
+    albumController.markForDeletion();
+
+    repository.fakeAlbums = [
+      GalleryAlbum(id: 'album', name: 'Album', mediaCount: 0),
+    ];
+    await albumController.deletePending();
+    await albumContainer.read(galleryAlbumsProvider.future);
+
+    final refreshed = albumContainer.read(galleryAlbumsProvider).requireValue;
+    expect(refreshed.single.mediaCount, 0);
+  });
 }

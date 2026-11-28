@@ -211,6 +211,9 @@ class GalleryController extends Notifier<GalleryState> {
       ref.invalidate(thumbnailProvider(id));
       ref.invalidate(mediaPreviewProvider(id));
     }
+    ref.invalidate(galleryAlbumsProvider);
+    ref.invalidate(galleryAlbumProvider);
+    ref.invalidate(galleryAlbumPhotosProvider);
     state = GalleryState(
       access: state.access,
       photos: state.photos
