@@ -615,17 +615,6 @@ class _AlbumGridTile extends StatelessWidget {
   }
 }
 
-class AlbumCover extends ConsumerWidget {
-  const AlbumCover({super.key, required this.album, this.radius = 18});
-
-  final GalleryAlbum album;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      MediaCover(media: album.coverMedia, radius: radius);
-}
-
 class MediaCover extends ConsumerWidget {
   const MediaCover({super.key, required this.media, this.radius = 18});
 
@@ -665,12 +654,3 @@ class MediaCover extends ConsumerWidget {
   }
 }
 
-String albumSubtitle(BuildContext context, GalleryAlbum album) =>
-    formatCountMessage(
-      context,
-      AppLocalizations.of(context)!.albumPhotoCount(album.mediaCount),
-      album.mediaCount,
-    );
-
-String? mediaSizeLabel(MediaAsset media) =>
-    media.sizeBytes == null ? null : formatFileSize(media.sizeBytes!);
