@@ -1060,15 +1060,7 @@ class _MediaCard extends ConsumerWidget {
                       : Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.memory(
-                              bytes,
-                              fit: BoxFit.cover,
-                              excludeFromSemantics: true,
-                              opacity: const AlwaysStoppedAnimation(0.3),
-                              errorBuilder: (_, _, _) => _PreviewUnavailable(
-                                message: l.previewUnavailable,
-                              ),
-                            ),
+                            ColoredBox(color: palette.photoScrim),
                             DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
