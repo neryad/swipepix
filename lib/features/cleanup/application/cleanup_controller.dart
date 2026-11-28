@@ -324,7 +324,7 @@ class CleanupController extends Notifier<CleanupState> {
         deleting: false,
         restoring: false,
       );
-      _persistMedia();
+      _persistAll();
       return batch.length;
     } catch (_) {
       state = completed.copyWith(

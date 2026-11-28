@@ -940,6 +940,50 @@ void main() {
     container.dispose();
   });
 
+
+  test('loadNextBatch persists consistent media and progress', () async {
+    final store = MemoryLocalStore();
+    final repo = FakeGallery()
+      ..fetch = (offset) async => [
+            MediaAsset(id: 'D', createdAt: DateTime(2026, 1, 4)),
+            MediaAsset(id: 'E', createdAt: DateTime(2026, 1, 5)),
+          ];
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    final media = [
+      for (final id in ['A', 'B', 'C'])
+        MediaAsset(id: id, createdAt: DateTime(2026, 1, 1)),
+    ];
+    controller.start(media);
+    controller.markForDeletion();
+    controller.keep();
+    controller.keep();
+    expect(container.read(cleanupProvider).isComplete, isTrue);
+    expect(container.read(cleanupProvider).pendingDeletion, {'A'});
+
+    await container.read(galleryProvider.notifier).refresh();
+    final added = await controller.loadNextBatch();
+    expect(added, 2);
+    await controller.flushPersistence();
+    container.dispose();
+
+    final container2 = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container2.dispose);
+    final restored = container2.read(cleanupProvider);
+    expect(restored.photos.map((p) => p.id).toList(), ['A', 'B', 'C', 'D', 'E']);
+    expect(restored.pendingDeletion, {'A'});
+  });
+
 }
 
 class _CountingLocalStore implements LocalStore {
