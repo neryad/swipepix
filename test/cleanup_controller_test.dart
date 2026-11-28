@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart';
 import 'package:swipepix/features/cleanup/application/cleanup_controller.dart';
 import 'package:swipepix/features/gallery/application/gallery_controller.dart';
 import 'package:swipepix/features/gallery/domain/gallery_repository.dart';
@@ -21,6 +22,7 @@ class _SlowRestoreGallery extends FakeGallery {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late FakeGallery repository;
   late ProviderContainer container;
   late CleanupController controller;
@@ -982,6 +984,171 @@ void main() {
     final restored = container2.read(cleanupProvider);
     expect(restored.photos.map((p) => p.id).toList(), ['A', 'B', 'C', 'D', 'E']);
     expect(restored.pendingDeletion, {'A'});
+  });
+
+
+  test('debounce progress writes', () async {
+    final store = _CountingLocalStore();
+    final manyPhotos = [
+      for (var i = 0; i < 101; i++)
+        MediaAsset(id: 'p$i', createdAt: DateTime(2026, 1, 1)),
+    ];
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(manyPhotos);
+    await controller.flushPersistence();
+    final baseline = store.progressWrites;
+    for (var i = 0; i < 100; i++) {
+      controller.keep();
+    }
+    await Future<void>.delayed(Duration.zero);
+    expect(store.progressWrites, baseline);
+    await Future.delayed(const Duration(milliseconds: 450));
+    await controller.flushPersistence();
+    expect(store.progressWrites, baseline + 1);
+    final progressRaw = store.getString(LocalStoreKeys.cleanupSessionProgress);
+    expect(progressRaw, isNotNull);
+    final progress = jsonDecode(progressRaw!) as Map<String, dynamic>;
+    expect(progress['index'], 100);
+    container.dispose();
+  });
+
+  test('flushPersistence writes progress immediately', () async {
+    final store = _CountingLocalStore();
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    await controller.flushPersistence();
+    final baseline = store.progressWrites;
+    controller.keep();
+    await controller.flushPersistence();
+    expect(store.progressWrites, baseline + 1);
+    final progressRaw = store.getString(LocalStoreKeys.cleanupSessionProgress)!;
+    expect((jsonDecode(progressRaw) as Map<String, dynamic>)['index'], 1);
+  });
+
+  test('lifecycle paused flushes progress', () async {
+    final store = _CountingLocalStore();
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    await controller.flushPersistence();
+    final baseline = store.progressWrites;
+    controller.keep();
+    controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await controller.flushPersistence();
+    expect(store.progressWrites, baseline + 1);
+  });
+
+  test('discardSession cancels pending progress write', () async {
+    final store = _CountingLocalStore();
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    await controller.flushPersistence();
+    controller.keep();
+    controller.discardSession();
+    await controller.flushPersistence();
+    await Future.delayed(const Duration(milliseconds: 450));
+    await controller.flushPersistence();
+    expect(store.getString(LocalStoreKeys.cleanupSessionMedia), isNull);
+    expect(store.getString(LocalStoreKeys.cleanupSessionProgress), isNull);
+    container.dispose();
+  });
+
+  test('dispose flushes progress', () async {
+    final store = _CountingLocalStore();
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    await controller.flushPersistence();
+    controller.keep();
+    container.dispose();
+    await Future.delayed(Duration.zero);
+    final progressRaw = store.getString(LocalStoreKeys.cleanupSessionProgress);
+    expect(progressRaw, isNotNull);
+    expect((jsonDecode(progressRaw!) as Map<String, dynamic>)['index'], 1);
+  });
+
+  test('loadNextBatch recreate without waiting timer', () async {
+    final store = MemoryLocalStore();
+    final repo = FakeGallery()
+      ..fetch = (offset) async => [
+            MediaAsset(id: 'D', createdAt: DateTime(2026, 1, 4)),
+          ];
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    final media = [
+      for (final id in ['A', 'B', 'C'])
+        MediaAsset(id: id, createdAt: DateTime(2026, 1, 1)),
+    ];
+    controller.start(media);
+    controller.keep();
+    controller.keep();
+    controller.keep();
+    await container.read(galleryProvider.notifier).refresh();
+    await controller.loadNextBatch();
+    await controller.flushPersistence();
+    container.dispose();
+
+    final container2 = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container2.dispose);
+    final restored = container2.read(cleanupProvider);
+    expect(restored.photos.map((p) => p.id).toList(), ['A', 'B', 'C', 'D']);
+  });
+
+  test('deletePending flushes pending swipe', () async {
+    final store = MemoryLocalStore();
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(FakeGallery()),
+      ],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    final media = [
+      for (final id in ['A', 'B', 'C'])
+        MediaAsset(id: id, createdAt: DateTime(2026, 1, 1)),
+    ];
+    controller.start(media);
+    controller.keep();
+    controller.markForDeletion();
+    await controller.deletePending();
+    await controller.flushPersistence();
+    container.dispose();
+
+    final container2 = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(FakeGallery()),
+      ],
+    );
+    addTearDown(container2.dispose);
+    final restored = container2.read(cleanupProvider);
+    expect(restored.index, 1);
+    expect(restored.current?.id, 'C');
   });
 
 }

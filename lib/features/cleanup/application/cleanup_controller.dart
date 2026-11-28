@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../../core/data/local_store.dart';
 import '../../gallery/application/gallery_controller.dart';
@@ -119,12 +120,40 @@ final cleanupProvider = NotifierProvider<CleanupController, CleanupState>(
   CleanupController.new,
 );
 
-class CleanupController extends Notifier<CleanupState> {
+class CleanupController extends Notifier<CleanupState> with WidgetsBindingObserver {
   Future<void> _writeQueue = Future.value();
-  LocalStore get _store => ref.read(localStoreProvider);
+  Timer? _progressTimer;
+  bool _progressDirty = false;
+  late LocalStore _store;
+  CleanupState _cachedState = CleanupState();
 
   @override
-  CleanupState build() => _decodeSession();
+  set state(CleanupState value) {
+    super.state = value;
+    _cachedState = value;
+  }
+
+  @override
+  CleanupState build() {
+    _store = ref.read(localStoreProvider);
+    WidgetsBinding.instance.addObserver(this);
+    ref.onDispose(() {
+      WidgetsBinding.instance.removeObserver(this);
+      _flushProgress();
+      _progressTimer?.cancel();
+      _progressTimer = null;
+    });
+    return _decodeSession();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _flushProgress();
+    }
+  }
 
   void start(
     Iterable<MediaAsset> photos, {
@@ -137,8 +166,7 @@ class CleanupController extends Notifier<CleanupState> {
       photos: unique.values.toList(growable: false),
       source: source,
     );
-    _persistMedia();
-    _persistProgress();
+    _persistAll();
   }
 
   void keep() => _decide(CleanupDecision.keep);
@@ -284,6 +312,9 @@ class CleanupController extends Notifier<CleanupState> {
   }
 
   void discardSession() {
+    _progressTimer?.cancel();
+    _progressTimer = null;
+    _progressDirty = false;
     state = CleanupState();
     _writeQueue = _writeQueue
         .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
@@ -292,7 +323,10 @@ class CleanupController extends Notifier<CleanupState> {
         .catchError((_) {});
   }
 
-  Future<void> flushPersistence() => _writeQueue;
+  Future<void> flushPersistence() {
+    _flushProgress();
+    return _writeQueue;
+  }
 
   Future<int> loadNextBatch() async {
     if (!state.isComplete || state.loadingNextBatch || state.deleting) return 0;
@@ -388,6 +422,7 @@ class CleanupController extends Notifier<CleanupState> {
     if (requested.isEmpty || state.deleting || state.loadingNextBatch) {
       return DeleteOutcome(deleted: const [], remaining: requested);
     }
+    _flushProgress();
     state = state.copyWith(
       deleting: true,
       deleteFailed: false,
@@ -405,7 +440,7 @@ class CleanupController extends Notifier<CleanupState> {
           restoreFailed: false,
           loadingNextBatch: false,
         );
-        _persistProgress();
+        _flushProgress();
         return DeleteOutcome(deleted: const [], remaining: requested);
       }
       final returned = await ref
@@ -443,7 +478,7 @@ class CleanupController extends Notifier<CleanupState> {
         if (deleted.isNotEmpty) {
           _persistAll();
         } else {
-          _persistProgress();
+          _flushProgress();
         }
       }
       return DeleteOutcome(
@@ -458,14 +493,14 @@ class CleanupController extends Notifier<CleanupState> {
         restoreFailed: false,
         loadingNextBatch: false,
       );
-      _persistProgress();
+      _flushProgress();
       return DeleteOutcome(deleted: const [], remaining: requested);
     }
   }
 
   void _persistMedia() {
     final payload = jsonEncode([
-      for (final photo in state.photos) _encodeMediaAsset(photo),
+      for (final photo in _cachedState.photos) _encodeMediaAsset(photo),
     ]);
     _writeQueue = _writeQueue
         .then(
@@ -475,19 +510,41 @@ class CleanupController extends Notifier<CleanupState> {
   }
 
   void _persistAll() {
+    _progressTimer?.cancel();
+    _progressTimer = null;
+    _progressDirty = false;
     _persistMedia();
-    _persistProgress();
+    _persistProgressNow();
   }
 
   void _persistProgress() {
+    _progressDirty = true;
+    _progressTimer?.cancel();
+    _progressTimer = Timer(const Duration(milliseconds: 400), () {
+      if (!_progressDirty) return;
+      _progressDirty = false;
+      _persistProgressNow();
+    });
+  }
+
+  void _flushProgress() {
+    _progressTimer?.cancel();
+    _progressTimer = null;
+    if (!_progressDirty) return;
+    _progressDirty = false;
+    _persistProgressNow();
+  }
+
+  void _persistProgressNow() {
+    if (_cachedState.photos.isEmpty) return;
     final payload = jsonEncode({
       'version': 1,
-      'mediaLength': state.photos.length,
-      'index': state.index,
-      'pending': state.pendingDeletion.toList(growable: false),
-      'source': _encodeSource(state.source),
+      'mediaLength': _cachedState.photos.length,
+      'index': _cachedState.index,
+      'pending': _cachedState.pendingDeletion.toList(growable: false),
+      'source': _encodeSource(_cachedState.source),
       'history': [
-        for (final action in state.history)
+        for (final action in _cachedState.history)
           {'mediaId': action.mediaId, 'decision': action.decision.name},
       ],
     });
@@ -500,6 +557,9 @@ class CleanupController extends Notifier<CleanupState> {
   }
 
   void _clearStored() {
+    _progressTimer?.cancel();
+    _progressTimer = null;
+    _progressDirty = false;
     _writeQueue = _writeQueue
         .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
         .then((_) => _store.remove(LocalStoreKeys.cleanupSessionMedia))
