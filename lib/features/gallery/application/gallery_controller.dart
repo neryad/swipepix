@@ -116,11 +116,10 @@ class GalleryController extends Notifier<GalleryState> {
     await refresh();
   }
 
-  Future<void> refresh({bool request = false}) async {
+  Future<void> refresh({bool request = false, bool manual = false}) async {
     final generation = ++_generation;
-    // Clear stale thumbnails when access or the selected photo set changes.
-    ref.invalidate(thumbnailProvider);
-    ref.invalidate(galleryAlbumsProvider);
+    final previousAccess = state.access;
+    final previousCount = state.totalMediaCount;
     state = state.copyWith(
       busy: true,
       failed: false,
@@ -128,6 +127,10 @@ class GalleryController extends Notifier<GalleryState> {
     );
     try {
       final access = await _repository.access(request: request);
+      final accessChanged = access != previousAccess;
+      if (accessChanged) {
+        ref.invalidate(thumbnailProvider);
+      }
       final (photos, totalMediaCount) = access.canRead
           ? await (
               _repository.pageFrom(0, pageSize, sort: state.sort),
@@ -135,6 +138,11 @@ class GalleryController extends Notifier<GalleryState> {
             ).wait
           : (<MediaAsset>[], null);
       if (!ref.mounted || generation != _generation) return;
+      if (manual ||
+          accessChanged ||
+          totalMediaCount != previousCount) {
+        ref.invalidate(galleryAlbumsProvider);
+      }
       state = state.copyWith(
         access: access,
         photos: photos,
@@ -150,8 +158,6 @@ class GalleryController extends Notifier<GalleryState> {
       if (ref.mounted && generation == _generation) {
         state = state.copyWith(
           failed: true,
-          photos: const [],
-          hasMore: false,
           busy: false,
           loadingMore: false,
         );

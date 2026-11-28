@@ -11,6 +11,7 @@ class FakeGallery implements GalleryRepository {
   int reads = 0;
   int requests = 0;
   int? fakeMediaCount = 1;
+  int thumbnailCalls = 0;
   bool fail = false;
   List<String>? deleteResult;
   int deleteCalls = 0;
@@ -66,7 +67,10 @@ class FakeGallery implements GalleryRepository {
   }
 
   @override
-  Future<Uint8List?> thumbnail(String id) async => null;
+  Future<Uint8List?> thumbnail(String id) async {
+    thumbnailCalls++;
+    return null;
+  }
   @override
   Future<Uint8List?> preview(String id) async => null;
   @override
@@ -407,6 +411,51 @@ test('selectSort clears failed and busy while preserving data', () async {
     repo.permission = GalleryAccess.limited;
     await controller.refreshIfChanged();
     expect(repo.reads, greaterThan(readsBefore));
+  });
+
+
+  test('refresh with same access does not invalidate thumbnailProvider', () async {
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    final beforeCalls = repo.thumbnailCalls;
+    // watch a thumbnail so invalidation would rebuild it
+    final subscription = container.listen(thumbnailProvider('one'), (_, __) {});
+    addTearDown(subscription.close);
+    container.read(thumbnailProvider('one'));
+    await Future<void>.delayed(Duration.zero);
+    final callsBeforeRefresh = repo.thumbnailCalls;
+    await controller.refresh();
+    await Future<void>.delayed(Duration.zero);
+    expect(repo.thumbnailCalls, callsBeforeRefresh);
+    // ensure counter did not increase due to refresh
+    expect(repo.thumbnailCalls, lessThanOrEqualTo(callsBeforeRefresh + 0));
+    // reference beforeCalls to avoid unused
+    expect(beforeCalls, isNotNull);
+  });
+
+
+  test('refresh exception preserves photos and sets failed', () async {
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    final beforePhotos = container.read(galleryProvider).photos;
+    repo.fail = true;
+    await controller.refresh();
+    final state = container.read(galleryProvider);
+    expect(state.failed, isTrue);
+    expect(
+      state.photos.map((p) => p.id).toList(),
+      beforePhotos.map((p) => p.id).toList(),
+    );
   });
 
 }

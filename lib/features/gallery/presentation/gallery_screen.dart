@@ -88,7 +88,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen>
           IconButton(
             onPressed: state.busy || state.loadingMore
                 ? null
-                : () => controller.refresh(),
+                : () => controller.refresh(manual: true),
             icon: const Icon(Icons.refresh),
             tooltip: l.refresh,
           ),
