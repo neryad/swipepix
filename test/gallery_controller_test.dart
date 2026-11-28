@@ -77,6 +77,7 @@ class FakeGallery implements GalleryRepository {
     thumbnailCalls++;
     return null;
   }
+
   @override
   Future<Uint8List?> preview(String id) async => null;
   @override
@@ -351,30 +352,29 @@ void main() {
     expect(throwingContainer.read(galleryProvider).sort, GallerySort.oldest);
   });
 
-test('selectSort clears failed and busy while preserving data', () async {
-  final repo = _ManageLimitedThrowingGallery()
-    ..permission = GalleryAccess.limited;
-  final container = ProviderContainer(
-    overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
-  );
-  addTearDown(container.dispose);
-  final controller = container.read(galleryProvider.notifier);
-  await controller.refresh();
-  await controller.manageLimited();
-  final beforePhotos = container.read(galleryProvider).photos;
-  final beforeCount = container.read(galleryProvider).totalMediaCount;
-  await controller.selectSort(GallerySort.oldest);
-  final state = container.read(galleryProvider);
-  expect(state.failed, isFalse);
-  expect(state.busy, isFalse);
-  expect(state.sort, GallerySort.oldest);
-  expect(state.totalMediaCount, beforeCount);
-  expect(
-    state.photos.map((photo) => photo.id).toList(),
-    beforePhotos.map((photo) => photo.id).toList(),
-  );
-});
-
+  test('selectSort clears failed and busy while preserving data', () async {
+    final repo = _ManageLimitedThrowingGallery()
+      ..permission = GalleryAccess.limited;
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    await controller.manageLimited();
+    final beforePhotos = container.read(galleryProvider).photos;
+    final beforeCount = container.read(galleryProvider).totalMediaCount;
+    await controller.selectSort(GallerySort.oldest);
+    final state = container.read(galleryProvider);
+    expect(state.failed, isFalse);
+    expect(state.busy, isFalse);
+    expect(state.sort, GallerySort.oldest);
+    expect(state.totalMediaCount, beforeCount);
+    expect(
+      state.photos.map((photo) => photo.id).toList(),
+      beforePhotos.map((photo) => photo.id).toList(),
+    );
+  });
 
   test('refreshIfChanged does nothing when access and count match', () async {
     final repo = FakeGallery();
@@ -419,31 +419,35 @@ test('selectSort clears failed and busy while preserving data', () async {
     expect(repo.reads, greaterThan(readsBefore));
   });
 
-
-  test('refresh with same access does not invalidate thumbnailProvider', () async {
-    final repo = FakeGallery();
-    final container = ProviderContainer(
-      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
-    );
-    addTearDown(container.dispose);
-    final controller = container.read(galleryProvider.notifier);
-    await controller.refresh();
-    final beforeCalls = repo.thumbnailCalls;
-    // watch a thumbnail so invalidation would rebuild it
-    final subscription = container.listen(thumbnailProvider('one'), (_, _) {});
-    addTearDown(subscription.close);
-    container.read(thumbnailProvider('one'));
-    await Future<void>.delayed(Duration.zero);
-    final callsBeforeRefresh = repo.thumbnailCalls;
-    await controller.refresh();
-    await Future<void>.delayed(Duration.zero);
-    expect(repo.thumbnailCalls, callsBeforeRefresh);
-    // ensure counter did not increase due to refresh
-    expect(repo.thumbnailCalls, lessThanOrEqualTo(callsBeforeRefresh + 0));
-    // reference beforeCalls to avoid unused
-    expect(beforeCalls, isNotNull);
-  });
-
+  test(
+    'refresh with same access does not invalidate thumbnailProvider',
+    () async {
+      final repo = FakeGallery();
+      final container = ProviderContainer(
+        overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(galleryProvider.notifier);
+      await controller.refresh();
+      final beforeCalls = repo.thumbnailCalls;
+      // watch a thumbnail so invalidation would rebuild it
+      final subscription = container.listen(
+        thumbnailProvider('one'),
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+      container.read(thumbnailProvider('one'));
+      await Future<void>.delayed(Duration.zero);
+      final callsBeforeRefresh = repo.thumbnailCalls;
+      await controller.refresh();
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.thumbnailCalls, callsBeforeRefresh);
+      // ensure counter did not increase due to refresh
+      expect(repo.thumbnailCalls, lessThanOrEqualTo(callsBeforeRefresh + 0));
+      // reference beforeCalls to avoid unused
+      expect(beforeCalls, isNotNull);
+    },
+  );
 
   test('refresh exception preserves photos and sets failed', () async {
     final repo = FakeGallery();
@@ -463,7 +467,6 @@ test('selectSort clears failed and busy while preserving data', () async {
       beforePhotos.map((p) => p.id).toList(),
     );
   });
-
 
   test('refreshIfChanged does not throw when access fails', () async {
     final repo = _AccessThrowingGallery();
@@ -501,9 +504,9 @@ test('selectSort clears failed and busy while preserving data', () async {
   test('refreshIfChanged skips when loadingMore', () async {
     final repo = FakeGallery()
       ..fetch = (offset) async => List.generate(
-            GalleryController.pageSize,
-            (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
-          );
+        GalleryController.pageSize,
+        (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
+      );
     final container = ProviderContainer(
       overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
     );
@@ -522,12 +525,12 @@ test('selectSort clears failed and busy while preserving data', () async {
     completer.complete([MediaAsset(id: 'next', createdAt: DateTime(2026))]);
     await loading;
   });
-
 }
 
 class _AccessThrowingGallery extends FakeGallery {
   @override
-  Future<GalleryAccess> access({bool request = false}) async => throw StateError('boom');
+  Future<GalleryAccess> access({bool request = false}) async =>
+      throw StateError('boom');
 }
 
 class _ThrowingGallery extends FakeGallery {

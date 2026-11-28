@@ -126,11 +126,7 @@ class GalleryController extends Notifier<GalleryState> {
     final generation = ++_generation;
     final previousAccess = state.access;
     final previousCount = state.totalMediaCount;
-    state = state.copyWith(
-      busy: true,
-      failed: false,
-      loadingMore: false,
-    );
+    state = state.copyWith(busy: true, failed: false, loadingMore: false);
     try {
       final access = await _repository.access(request: request);
       final accessChanged = access != previousAccess;
@@ -144,9 +140,7 @@ class GalleryController extends Notifier<GalleryState> {
             ).wait
           : (<MediaAsset>[], null);
       if (!ref.mounted || generation != _generation) return;
-      if (manual ||
-          accessChanged ||
-          totalMediaCount != previousCount) {
+      if (manual || accessChanged || totalMediaCount != previousCount) {
         ref.invalidate(galleryAlbumsProvider);
       }
       state = state.copyWith(
@@ -162,11 +156,7 @@ class GalleryController extends Notifier<GalleryState> {
       );
     } catch (_) {
       if (ref.mounted && generation == _generation) {
-        state = state.copyWith(
-          failed: true,
-          busy: false,
-          loadingMore: false,
-        );
+        state = state.copyWith(failed: true, busy: false, loadingMore: false);
       }
     }
   }
