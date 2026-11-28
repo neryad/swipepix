@@ -5,6 +5,9 @@
 ### Fixed
 
 - Replaced manual state copies with copyWith in GalleryState and CleanupState; fixed openSettings() losing totalMediaCount and selectSort() discarding failed/busy.
+- Added refreshIfChanged (resumed-only refresh when access or media count changes) and guarded it against errors/concurrent loads.
+- Stopped invalidating all thumbnails on every refresh; invalidate only on access change.
+- Made refresh failures preserve photos, totalMediaCount, hasMore and mark failed.
 - Fixed CleanupScreen deck crash on viewports shorter than 360 px.
 - Fixed pagination offset drift after deletions by paginating on absolute offsets.
 - Fixed "Back to library" discarding a marked selection without confirmation.
