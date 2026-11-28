@@ -108,12 +108,18 @@ class GalleryController extends Notifier<GalleryState> {
 
   GalleryRepository get _repository => ref.read(galleryRepositoryProvider);
   Future<void> refreshIfChanged() async {
-    final access = await _repository.access();
-    if (!ref.mounted) return;
-    final count = access.canRead ? await _repository.mediaCount() : null;
-    if (!ref.mounted) return;
-    if (access == state.access && count == state.totalMediaCount) return;
-    await refresh();
+    if (state.busy || state.loadingMore) return;
+    try {
+      final access = await _repository.access();
+      if (!ref.mounted) return;
+      if (state.busy || state.loadingMore) return;
+      final count = access.canRead ? await _repository.mediaCount() : null;
+      if (!ref.mounted) return;
+      if (access == state.access && count == state.totalMediaCount) return;
+      await refresh();
+    } catch (_) {
+      // Background check: ignore errors silently.
+    }
   }
 
   Future<void> refresh({bool request = false, bool manual = false}) async {

@@ -12,6 +12,8 @@ class FakeGallery implements GalleryRepository {
   int requests = 0;
   int? fakeMediaCount = 1;
   int thumbnailCalls = 0;
+  int mediaCountCalls = 0;
+  int accessCalls = 0;
   bool fail = false;
   List<String>? deleteResult;
   int deleteCalls = 0;
@@ -23,11 +25,15 @@ class FakeGallery implements GalleryRepository {
   @override
   Future<GalleryAccess> access({bool request = false}) async {
     if (request) requests++;
+    accessCalls++;
     return permission;
   }
 
   @override
-  Future<int?> mediaCount() async => fakeMediaCount;
+  Future<int?> mediaCount() async {
+    mediaCountCalls++;
+    return fakeMediaCount;
+  }
 
   @override
   Future<List<GalleryAlbum>> albums({int? limit}) async => limit == null
@@ -458,6 +464,70 @@ test('selectSort clears failed and busy while preserving data', () async {
     );
   });
 
+
+  test('refreshIfChanged does not throw when access fails', () async {
+    final repo = _AccessThrowingGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    final before = container.read(galleryProvider);
+    await controller.refreshIfChanged();
+    expect(container.read(galleryProvider), before);
+  });
+
+  test('refreshIfChanged skips when busy', () async {
+    final repo = FakeGallery();
+    final completer = Completer<List<MediaAsset>>();
+    repo.fetch = (offset) async => completer.future;
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    final loading = controller.refresh();
+    await Future<void>.delayed(Duration.zero);
+    final mediaCallsBefore = repo.mediaCountCalls;
+    final readsBefore = repo.reads;
+    await controller.refreshIfChanged();
+    expect(repo.mediaCountCalls, mediaCallsBefore);
+    expect(repo.reads, readsBefore);
+    completer.complete([MediaAsset(id: 'one', createdAt: DateTime(2026))]);
+    await loading;
+  });
+
+  test('refreshIfChanged skips when loadingMore', () async {
+    final repo = FakeGallery()
+      ..fetch = (offset) async => List.generate(
+            GalleryController.pageSize,
+            (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
+          );
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    final completer = Completer<List<MediaAsset>>();
+    repo.fetch = (offset) async => completer.future;
+    final loading = controller.loadMore();
+    await Future<void>.delayed(Duration.zero);
+    final mediaCallsBefore = repo.mediaCountCalls;
+    final readsBefore = repo.reads;
+    await controller.refreshIfChanged();
+    expect(repo.mediaCountCalls, mediaCallsBefore);
+    expect(repo.reads, readsBefore);
+    completer.complete([MediaAsset(id: 'next', createdAt: DateTime(2026))]);
+    await loading;
+  });
+
+}
+
+class _AccessThrowingGallery extends FakeGallery {
+  @override
+  Future<GalleryAccess> access({bool request = false}) async => throw StateError('boom');
 }
 
 class _ThrowingGallery extends FakeGallery {
