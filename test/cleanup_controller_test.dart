@@ -694,6 +694,66 @@ void main() {
       ]),
     );
   });
+
+  test('migration keeps v1 when progress write fails', () async {
+    final store = _ThrowingProgressStore();
+    final legacy = jsonEncode({
+      'version': 1,
+      'index': 1,
+      'media': [
+        {
+          'id': 'one',
+          'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+        },
+      ],
+      'pending': <String>[],
+      'source': {'type': 'library', 'sort': 'newest'},
+      'history': <Map<String, dynamic>>[],
+    });
+    await store.setString(LocalStoreKeys.cleanupSession, legacy);
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    await controller.flushPersistence();
+    expect(store.getString(LocalStoreKeys.cleanupSession), isNotNull);
+    final state = container.read(cleanupProvider);
+    expect(state.photos.map((p) => p.id), contains('one'));
+    container.dispose();
+
+    final container2 = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container2.dispose);
+    final state2 = container2.read(cleanupProvider);
+    expect(state2.photos.map((p) => p.id), contains('one'));
+  });
+
+  test('migration removes v1 after successful flush', () async {
+    final store = MemoryLocalStore();
+    final legacy = jsonEncode({
+      'version': 1,
+      'index': 0,
+      'media': [
+        {
+          'id': 'one',
+          'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+        },
+      ],
+      'pending': <String>[],
+      'source': {'type': 'library', 'sort': 'newest'},
+      'history': <Map<String, dynamic>>[],
+    });
+    await store.setString(LocalStoreKeys.cleanupSession, legacy);
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    await controller.flushPersistence();
+    expect(store.getString(LocalStoreKeys.cleanupSession), isNull);
+    container.dispose();
+  });
+
 }
 
 class _CountingLocalStore implements LocalStore {
@@ -719,4 +779,14 @@ class _CountingLocalStore implements LocalStore {
 
   @override
   Future<void> remove(String key) => _inner.remove(key);
+}
+
+class _ThrowingProgressStore extends MemoryLocalStore {
+  @override
+  Future<void> setString(String key, String value) async {
+    if (key == LocalStoreKeys.cleanupSessionProgress) {
+      throw StateError('boom');
+    }
+    await super.setString(key, value);
+  }
 }

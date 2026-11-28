@@ -529,7 +529,9 @@ class CleanupController extends Notifier<CleanupState> {
     if (mediaRaw != null && progressRaw != null) {
       final split = _decodeSplit(mediaRaw, progressRaw);
       if (split != null) {
-        _store.remove(LocalStoreKeys.cleanupSession);
+        _writeQueue = _writeQueue
+            .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
+            .catchError((_) {});
         return split;
       }
       if (oldRaw != null) return _migrateFromLegacy(oldRaw);
@@ -671,24 +673,30 @@ class CleanupController extends Notifier<CleanupState> {
   CleanupState _migrateFromLegacy(String raw) {
     final state = _decodeLegacy(raw);
     if (state == null) return CleanupState();
-    _store.setString(
-      LocalStoreKeys.cleanupSessionMedia,
-      jsonEncode([for (final photo in state.photos) _encodeMediaAsset(photo)]),
-    );
-    _store.setString(
-      LocalStoreKeys.cleanupSessionProgress,
-      jsonEncode({
-        'version': 1,
-        'index': state.index,
-        'pending': state.pendingDeletion.toList(growable: false),
-        'source': _encodeSource(state.source),
-        'history': [
-          for (final action in state.history)
-            {'mediaId': action.mediaId, 'decision': action.decision.name},
-        ],
-      }),
-    );
-    _store.remove(LocalStoreKeys.cleanupSession);
+    _writeQueue = _writeQueue
+        .then(
+          (_) => _store.setString(
+            LocalStoreKeys.cleanupSessionMedia,
+            jsonEncode([for (final photo in state.photos) _encodeMediaAsset(photo)]),
+          ),
+        )
+        .then(
+          (_) => _store.setString(
+            LocalStoreKeys.cleanupSessionProgress,
+            jsonEncode({
+              'version': 1,
+              'index': state.index,
+              'pending': state.pendingDeletion.toList(growable: false),
+              'source': _encodeSource(state.source),
+              'history': [
+                for (final action in state.history)
+                  {'mediaId': action.mediaId, 'decision': action.decision.name},
+              ],
+            }),
+          ),
+        )
+        .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
+        .catchError((_) {});
     return state;
   }
 
