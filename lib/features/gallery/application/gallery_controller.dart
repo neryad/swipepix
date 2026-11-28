@@ -34,13 +34,110 @@ final galleryAlbumProvider = FutureProvider.autoDispose
       if (!access.canRead) return null;
       return repository.album(id);
     });
-final galleryAlbumPhotosProvider = FutureProvider.autoDispose
-    .family<List<MediaAsset>, String>((ref, id) async {
-      final repository = ref.watch(galleryRepositoryProvider);
-      final access = await repository.access();
-      if (!access.canRead) return const [];
-      return repository.albumPageFrom(id, 0, GalleryController.pageSize);
-    });
+
+class AlbumPhotosState {
+  const AlbumPhotosState({
+    required this.albumId,
+    this.photos = const [],
+    this.loading = true,
+    this.loadingMore = false,
+    this.hasMore = true,
+    this.error,
+  });
+
+  final String albumId;
+  final List<MediaAsset> photos;
+  final bool loading;
+  final bool loadingMore;
+  final bool hasMore;
+  final Object? error;
+
+  AlbumPhotosState copyWith({
+    List<MediaAsset>? photos,
+    bool? loading,
+    bool? loadingMore,
+    bool? hasMore,
+    Object? error,
+    bool clearError = false,
+  }) {
+    return AlbumPhotosState(
+      albumId: albumId,
+      photos: photos ?? this.photos,
+      loading: loading ?? this.loading,
+      loadingMore: loadingMore ?? this.loadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
+}
+
+class AlbumPhotosNotifier extends Notifier<AlbumPhotosState> {
+  AlbumPhotosNotifier(this.albumId);
+
+  final String albumId;
+
+  @override
+  AlbumPhotosState build() {
+    Future.microtask(refresh);
+    return AlbumPhotosState(albumId: albumId, loading: true);
+  }
+
+  GalleryRepository get _repository => ref.read(galleryRepositoryProvider);
+
+  Future<void> refresh() async {
+    state = state.copyWith(loading: true, loadingMore: false, clearError: true);
+    try {
+      final access = await _repository.access();
+      if (!access.canRead) {
+        state = state.copyWith(photos: const [], loading: false, hasMore: false);
+        return;
+      }
+      final page = await _repository.albumPageFrom(
+        albumId,
+        0,
+        GalleryController.pageSize,
+      );
+      state = state.copyWith(
+        photos: page,
+        loading: false,
+        hasMore: page.length == GalleryController.pageSize,
+        clearError: true,
+      );
+    } catch (error) {
+      state = state.copyWith(loading: false, error: error);
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (state.loading || state.loadingMore || !state.hasMore) return;
+    state = state.copyWith(loadingMore: true, clearError: true);
+    try {
+      final page = await _repository.albumPageFrom(
+        albumId,
+        state.photos.length,
+        GalleryController.pageSize,
+      );
+      final byId = {
+        for (final photo in [...state.photos, ...page]) photo.id: photo,
+      };
+      state = state.copyWith(
+        photos: byId.values.toList(growable: false),
+        loadingMore: false,
+        hasMore: page.length == GalleryController.pageSize,
+        clearError: true,
+      );
+    } catch (error) {
+      state = state.copyWith(loadingMore: false, error: error);
+    }
+  }
+}
+
+final galleryAlbumPhotosProvider =
+    NotifierProvider.autoDispose.family<AlbumPhotosNotifier, AlbumPhotosState, String>(
+      (id) => AlbumPhotosNotifier(id),
+    );
+
+
 final galleryProvider = NotifierProvider<GalleryController, GalleryState>(
   GalleryController.new,
 );

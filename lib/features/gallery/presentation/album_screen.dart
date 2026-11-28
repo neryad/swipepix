@@ -166,7 +166,8 @@ class AlbumScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final album = ref.watch(galleryAlbumProvider(albumId));
-    final photos = ref.watch(galleryAlbumPhotosProvider(albumId));
+    final photosState = ref.watch(galleryAlbumPhotosProvider(albumId));
+    final photos = photosState.photos;
     final cleanup = ref.watch(cleanupProvider);
     final title = album.maybeWhen(
       data: (value) => value?.name ?? l.albums,
@@ -192,128 +193,166 @@ class AlbumScreen extends ConsumerWidget {
             return Center(child: Text(l.albumNotFound));
           }
           return SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    SwipeSpacing.lg,
-                    0,
-                    SwipeSpacing.lg,
-                    SwipeSpacing.xl,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          value.name,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.6,
-                              ),
-                        ),
-                        const SizedBox(height: SwipeSpacing.xs),
-                        Text(
-                          formatCountMessage(
-                            context,
-                            l.albumPhotoCount(value.mediaCount),
-                            value.mediaCount,
-                          ),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                        const SizedBox(height: SwipeSpacing.lg),
-                        SizedBox(
-                          height: 46,
-                          child: _AlbumCtaButton(
-                            enabled: photos.maybeWhen(
-                              data: (loaded) => loaded.isEmpty ? false : true,
-                              orElse: () => false,
-                            ),
-                            label: l.startAlbumCleanup,
-                            onPressed: () {
-                              final loaded = photos
-                                  .maybeWhen<List<MediaAsset>?>(
-                                    data: (value) => value,
-                                    orElse: () => null,
-                                  );
-                              if (loaded == null || loaded.isEmpty) return;
-                              _startAlbumCleanup(
-                                context,
-                                ref,
-                                album: value,
-                                photos: loaded,
-                                replaceExisting:
-                                    cleanup.index > 0 ||
-                                    cleanup.pendingDeletion.isNotEmpty,
-                              );
-                            },
-                          ),
-                        ),
-                      ],
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification.metrics.extentAfter < 600) {
+                  ref
+                      .read(galleryAlbumPhotosProvider(albumId).notifier)
+                      .loadMore();
+                }
+                return false;
+              },
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SwipeSpacing.lg,
+                      0,
+                      SwipeSpacing.lg,
+                      SwipeSpacing.xl,
                     ),
-                  ),
-                ),
-                photos.when(
-                  data: (loaded) => loaded.isEmpty
-                      ? SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: AppEmptyState(
-                            icon: Icons.photo_library_outlined,
-                            title: l.photoSummary(0),
-                            body: l.empty,
-                            actionLabel: l.refresh,
-                            onAction: () {
-                              ref.invalidate(galleryAlbumProvider(albumId));
-                              ref.invalidate(
-                                galleryAlbumPhotosProvider(albumId),
-                              );
-                            },
-                          ),
-                        )
-                      : SliverPadding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SwipeSpacing.lg,
-                          ),
-                          sliver: SliverGrid.builder(
-                            gridDelegate:
-                                const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 122,
-                                  mainAxisSpacing: SwipeSpacing.sm,
-                                  crossAxisSpacing: SwipeSpacing.sm,
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            value.name,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.6,
                                 ),
-                            itemCount: loaded.length,
-                            itemBuilder: (context, index) => MediaTile(
-                              key: ValueKey(loaded[index].id),
-                              photo: loaded[index],
+                          ),
+                          const SizedBox(height: SwipeSpacing.xs),
+                          Text(
+                            formatCountMessage(
+                              context,
+                              l.albumPhotoCount(value.mediaCount),
+                              value.mediaCount,
+                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          const SizedBox(height: SwipeSpacing.lg),
+                          SizedBox(
+                            height: 46,
+                            child: _AlbumCtaButton(
+                              enabled: photos.isEmpty ? false : true,
+                              label: l.startAlbumCleanup,
+                              onPressed: () {
+                                final loaded = photos;
+                                if (loaded.isEmpty) return;
+                                _startAlbumCleanup(
+                                  context,
+                                  ref,
+                                  album: value,
+                                  photos: loaded,
+                                  replaceExisting:
+                                      cleanup.index > 0 ||
+                                      cleanup.pendingDeletion.isNotEmpty,
+                                );
+                              },
                             ),
                           ),
-                        ),
-                  loading: () => const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (_, _) => SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: AppEmptyState(
-                      icon: Icons.error_outline,
-                      title: l.error,
-                      body: l.retry,
-                      actionLabel: l.retry,
-                      onAction: () {
-                        ref.invalidate(galleryAlbumProvider(albumId));
-                        ref.invalidate(galleryAlbumPhotosProvider(albumId));
-                      },
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  if (photosState.loading && photos.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (photosState.error != null && photos.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: AppEmptyState(
+                        icon: Icons.error_outline,
+                        title: l.error,
+                        body: l.retry,
+                        actionLabel: l.retry,
+                        onAction: () {
+                          ref.invalidate(galleryAlbumProvider(albumId));
+                          ref
+                              .read(
+                                galleryAlbumPhotosProvider(albumId).notifier,
+                              )
+                              .refresh();
+                        },
+                      ),
+                    )
+                  else if (photos.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: AppEmptyState(
+                        icon: Icons.photo_library_outlined,
+                        title: l.photoSummary(0),
+                        body: l.empty,
+                        actionLabel: l.refresh,
+                        onAction: () {
+                          ref.invalidate(galleryAlbumProvider(albumId));
+                          ref
+                              .read(
+                                galleryAlbumPhotosProvider(albumId).notifier,
+                              )
+                              .refresh();
+                        },
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SwipeSpacing.lg,
+                      ),
+                      sliver: SliverGrid.builder(
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 122,
+                              mainAxisSpacing: SwipeSpacing.sm,
+                              crossAxisSpacing: SwipeSpacing.sm,
+                            ),
+                        itemCount: photos.length,
+                        itemBuilder: (context, index) => MediaTile(
+                          key: ValueKey(photos[index].id),
+                          photo: photos[index],
+                        ),
+                      ),
+                    ),
+                  if (photosState.hasMore)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(SwipeSpacing.lg),
+                        child: Center(
+                          child: TextButton(
+                            onPressed: photosState.loadingMore
+                                ? null
+                                : () => ref
+                                      .read(
+                                        galleryAlbumPhotosProvider(
+                                          albumId,
+                                        ).notifier,
+                                      )
+                                      .loadMore(),
+                            child: photosState.loadingMore
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(l.refresh),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           );
         },
