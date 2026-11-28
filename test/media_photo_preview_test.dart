@@ -9,7 +9,8 @@ import 'package:swipepix/features/gallery/presentation/gallery_screen.dart';
 import 'package:swipepix/l10n/app_localizations.dart';
 
 void main() {
-  Widget wrap(Widget child, List<dynamic> overrides) { // ignore: strict_raw_type
+  Widget wrap(Widget child, List<dynamic> overrides) {
+    // ignore: strict_raw_type
     return ProviderScope(
       overrides: overrides.cast(),
       child: MaterialApp(
