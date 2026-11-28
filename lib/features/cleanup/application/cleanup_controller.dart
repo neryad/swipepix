@@ -74,6 +74,37 @@ class CleanupState {
   final bool loadingNextBatch;
   final CleanupSource source;
 
+  // Transient flags: deleting, restoring and loadingNextBatch are set true only
+  // while their operation is in flight and cleared on completion/failure.
+  // deleteFailed/restoreFailed persist across normal swipes? Current behaviour
+  // clears them on _decide/undo/unmark and on successful transitions; they are
+  // preserved by loadNextBatch. copyWith defaults to the current values.
+  CleanupState copyWith({
+    List<MediaAsset>? photos,
+    int? index,
+    Set<String>? pendingDeletion,
+    List<CleanupAction>? history,
+    bool? deleting,
+    bool? deleteFailed,
+    bool? restoring,
+    bool? restoreFailed,
+    bool? loadingNextBatch,
+    CleanupSource? source,
+  }) {
+    return CleanupState(
+      photos: photos ?? this.photos,
+      index: index ?? this.index,
+      pendingDeletion: pendingDeletion ?? this.pendingDeletion,
+      history: history ?? this.history,
+      deleting: deleting ?? this.deleting,
+      deleteFailed: deleteFailed ?? this.deleteFailed,
+      restoring: restoring ?? this.restoring,
+      restoreFailed: restoreFailed ?? this.restoreFailed,
+      loadingNextBatch: loadingNextBatch ?? this.loadingNextBatch,
+      source: source ?? this.source,
+    );
+  }
+
   MediaAsset? get current => index < photos.length ? photos[index] : null;
   bool get hasSession => photos.isNotEmpty;
   bool get hasUnreviewed => current != null;
@@ -121,15 +152,18 @@ class CleanupController extends Notifier<CleanupState> {
     if (decision == CleanupDecision.markForDeletion) {
       pending.add(photo.id);
     }
-    state = CleanupState(
-      photos: state.photos,
+    state = state.copyWith(
       index: state.index + 1,
       pendingDeletion: pending,
       history: [
         ...state.history,
         CleanupAction(mediaId: photo.id, decision: decision),
       ],
-      source: state.source,
+      deleting: false,
+      deleteFailed: false,
+      restoring: false,
+      restoreFailed: false,
+      loadingNextBatch: false,
     );
     _persist();
   }
@@ -141,12 +175,15 @@ class CleanupController extends Notifier<CleanupState> {
     if (last.decision == CleanupDecision.markForDeletion) {
       pending.remove(last.mediaId);
     }
-    state = CleanupState(
-      photos: state.photos,
+    state = state.copyWith(
       index: state.index - 1,
       pendingDeletion: pending,
       history: state.history.sublist(0, state.history.length - 1),
-      source: state.source,
+      deleting: false,
+      deleteFailed: false,
+      restoring: false,
+      restoreFailed: false,
+      loadingNextBatch: false,
     );
     _persist();
   }
@@ -158,12 +195,13 @@ class CleanupController extends Notifier<CleanupState> {
         !state.pendingDeletion.contains(id)) {
       return;
     }
-    state = CleanupState(
-      photos: state.photos,
-      index: state.index,
+    state = state.copyWith(
       pendingDeletion: {...state.pendingDeletion}..remove(id),
-      history: state.history,
-      source: state.source,
+      deleting: false,
+      deleteFailed: false,
+      restoring: false,
+      restoreFailed: false,
+      loadingNextBatch: false,
     );
     _persist();
   }
@@ -171,24 +209,22 @@ class CleanupController extends Notifier<CleanupState> {
   Future<bool> restore() async {
     if (!state.hasSession || state.restoring) return false;
     final saved = state;
-    state = CleanupState(
-      photos: saved.photos,
-      index: saved.index,
-      pendingDeletion: saved.pendingDeletion,
-      history: saved.history,
+    state = saved.copyWith(
       restoring: true,
-      source: saved.source,
+      deleting: false,
+      deleteFailed: false,
+      restoreFailed: false,
+      loadingNextBatch: false,
     );
     try {
       final access = await ref.read(galleryRepositoryProvider).access();
       if (!access.canRead) {
-        state = CleanupState(
-          photos: saved.photos,
-          index: saved.index,
-          pendingDeletion: saved.pendingDeletion,
-          history: saved.history,
+        state = saved.copyWith(
           restoreFailed: true,
-          source: saved.source,
+          restoring: false,
+          deleting: false,
+          deleteFailed: false,
+          loadingNextBatch: false,
         );
         return false;
       }
@@ -218,7 +254,7 @@ class CleanupController extends Notifier<CleanupState> {
         discardSession();
         return false;
       }
-      state = CleanupState(
+      state = saved.copyWith(
         photos: photos,
         index: (saved.index - missingBeforeCurrent).clamp(0, photos.length),
         pendingDeletion: saved.pendingDeletion.intersection(validIds),
@@ -226,17 +262,21 @@ class CleanupController extends Notifier<CleanupState> {
             .where((action) => validIds.contains(action.mediaId))
             .toList(growable: false),
         source: saved.source,
+        restoring: false,
+        deleting: false,
+        deleteFailed: false,
+        restoreFailed: false,
+        loadingNextBatch: false,
       );
       _persist();
       return true;
     } catch (_) {
-      state = CleanupState(
-        photos: saved.photos,
-        index: saved.index,
-        pendingDeletion: saved.pendingDeletion,
-        history: saved.history,
+      state = saved.copyWith(
         restoreFailed: true,
-        source: saved.source,
+        restoring: false,
+        deleting: false,
+        deleteFailed: false,
+        loadingNextBatch: false,
       );
       return false;
     }
@@ -254,15 +294,10 @@ class CleanupController extends Notifier<CleanupState> {
   Future<int> loadNextBatch() async {
     if (!state.isComplete || state.loadingNextBatch || state.deleting) return 0;
     final completed = state;
-    state = CleanupState(
-      photos: completed.photos,
-      index: completed.index,
-      pendingDeletion: completed.pendingDeletion,
-      history: completed.history,
-      deleteFailed: completed.deleteFailed,
-      restoreFailed: completed.restoreFailed,
+    state = completed.copyWith(
       loadingNextBatch: true,
-      source: completed.source,
+      deleting: false,
+      restoring: false,
     );
     try {
       final next = switch (completed.source.type) {
@@ -270,40 +305,29 @@ class CleanupController extends Notifier<CleanupState> {
         CleanupSourceType.library => await _nextLibraryPhotos(completed),
       };
       if (next.isEmpty) {
-        state = CleanupState(
-          photos: completed.photos,
-          index: completed.index,
-          pendingDeletion: completed.pendingDeletion,
-          history: completed.history,
-          deleteFailed: completed.deleteFailed,
-          restoreFailed: completed.restoreFailed,
-          source: completed.source,
+        state = completed.copyWith(
+          loadingNextBatch: false,
+          deleting: false,
+          restoring: false,
         );
         return 0;
       }
       final batch = next
           .take(GalleryController.pageSize)
           .toList(growable: false);
-      state = CleanupState(
+      state = completed.copyWith(
         photos: [...completed.photos, ...batch],
-        index: completed.index,
-        pendingDeletion: completed.pendingDeletion,
-        history: completed.history,
-        deleteFailed: completed.deleteFailed,
-        restoreFailed: completed.restoreFailed,
-        source: completed.source,
+        loadingNextBatch: false,
+        deleting: false,
+        restoring: false,
       );
       _persist();
       return batch.length;
     } catch (_) {
-      state = CleanupState(
-        photos: completed.photos,
-        index: completed.index,
-        pendingDeletion: completed.pendingDeletion,
-        history: completed.history,
-        deleteFailed: completed.deleteFailed,
-        restoreFailed: completed.restoreFailed,
-        source: completed.source,
+      state = completed.copyWith(
+        loadingNextBatch: false,
+        deleting: false,
+        restoring: false,
       );
       return 0;
     }
@@ -361,24 +385,22 @@ class CleanupController extends Notifier<CleanupState> {
     if (requested.isEmpty || state.deleting || state.loadingNextBatch) {
       return DeleteOutcome(deleted: const [], remaining: requested);
     }
-    state = CleanupState(
-      photos: state.photos,
-      index: state.index,
-      pendingDeletion: state.pendingDeletion,
-      history: state.history,
+    state = state.copyWith(
       deleting: true,
-      source: state.source,
+      deleteFailed: false,
+      restoring: false,
+      restoreFailed: false,
+      loadingNextBatch: false,
     );
     try {
       final access = await ref.read(galleryRepositoryProvider).access();
       if (!access.canRead) {
-        state = CleanupState(
-          photos: state.photos,
-          index: state.index,
-          pendingDeletion: state.pendingDeletion,
-          history: state.history,
+        state = state.copyWith(
           deleteFailed: true,
-          source: state.source,
+          deleting: false,
+          restoring: false,
+          restoreFailed: false,
+          loadingNextBatch: false,
         );
         _persist();
         return DeleteOutcome(deleted: const [], remaining: requested);
@@ -397,7 +419,7 @@ class CleanupController extends Notifier<CleanupState> {
           .where((photo) => !deleted.contains(photo.id))
           .toList(growable: false);
       ref.read(galleryProvider.notifier).removeDeleted(deleted);
-      final updated = CleanupState(
+      final updated = state.copyWith(
         photos: remainingPhotos,
         index: state.index - deletedBeforeCurrent,
         pendingDeletion: remaining,
@@ -405,7 +427,10 @@ class CleanupController extends Notifier<CleanupState> {
             .where((action) => !deleted.contains(action.mediaId))
             .toList(growable: false),
         deleteFailed: remaining.isNotEmpty,
-        source: state.source,
+        deleting: false,
+        restoring: false,
+        restoreFailed: false,
+        loadingNextBatch: false,
       );
       if (remaining.isEmpty && !updated.hasUnreviewed) {
         state = CleanupState();
@@ -419,13 +444,12 @@ class CleanupController extends Notifier<CleanupState> {
         remaining: remaining.toList(growable: false),
       );
     } catch (_) {
-      state = CleanupState(
-        photos: state.photos,
-        index: state.index,
-        pendingDeletion: state.pendingDeletion,
-        history: state.history,
+      state = state.copyWith(
         deleteFailed: true,
-        source: state.source,
+        deleting: false,
+        restoring: false,
+        restoreFailed: false,
+        loadingNextBatch: false,
       );
       _persist();
       return DeleteOutcome(deleted: const [], remaining: requested);

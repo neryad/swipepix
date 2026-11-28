@@ -277,4 +277,71 @@ void main() {
       expect(loaded, contains(photo.id));
     }
   });
+
+  test('openSettings failure preserves photos', () async {
+    final throwingRepo = _ThrowingGallery()
+      ..fetch = (offset) async => List.generate(
+        60,
+        (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
+      );
+    final throwingContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(throwingRepo)],
+    );
+    addTearDown(throwingContainer.dispose);
+    final throwingController = throwingContainer.read(galleryProvider.notifier);
+    await throwingController.refresh();
+    final beforePhotos = throwingContainer.read(galleryProvider).photos;
+    await throwingController.openSettings();
+    expect(throwingContainer.read(galleryProvider).photos, beforePhotos);
+  });
+
+  test('openSettings failure preserves totalMediaCount', () async {
+    final throwingRepo = _ThrowingGallery();
+    final throwingContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(throwingRepo)],
+    );
+    addTearDown(throwingContainer.dispose);
+    final throwingController = throwingContainer.read(galleryProvider.notifier);
+    await throwingController.refresh();
+    final beforeCount = throwingContainer.read(galleryProvider).totalMediaCount;
+    await throwingController.openSettings();
+    expect(
+      throwingContainer.read(galleryProvider).totalMediaCount,
+      beforeCount,
+    );
+  });
+
+  test('openSettings failure preserves hasMore', () async {
+    final throwingRepo = _ThrowingGallery()
+      ..fetch = (offset) async => List.generate(
+        60,
+        (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
+      );
+    final throwingContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(throwingRepo)],
+    );
+    addTearDown(throwingContainer.dispose);
+    final throwingController = throwingContainer.read(galleryProvider.notifier);
+    await throwingController.refresh();
+    final beforeHasMore = throwingContainer.read(galleryProvider).hasMore;
+    await throwingController.openSettings();
+    expect(throwingContainer.read(galleryProvider).hasMore, beforeHasMore);
+  });
+
+  test('openSettings failure preserves sort', () async {
+    final throwingRepo = _ThrowingGallery();
+    final throwingContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(throwingRepo)],
+    );
+    addTearDown(throwingContainer.dispose);
+    final throwingController = throwingContainer.read(galleryProvider.notifier);
+    await throwingController.selectSort(GallerySort.oldest);
+    await throwingController.openSettings();
+    expect(throwingContainer.read(galleryProvider).sort, GallerySort.oldest);
+  });
+}
+
+class _ThrowingGallery extends FakeGallery {
+  @override
+  Future<void> openSettings() async => throw StateError('boom');
 }

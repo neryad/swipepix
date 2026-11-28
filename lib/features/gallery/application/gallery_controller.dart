@@ -56,11 +56,40 @@ class GalleryState {
     this.sort = GallerySort.newest,
     this.totalMediaCount,
   }) : photos = List.unmodifiable(photos);
+
   final GalleryAccess access;
   final List<MediaAsset> photos;
   final bool busy, loadingMore, failed, hasMore;
   final GallerySort sort;
   final int? totalMediaCount;
+
+  // Transient flags (busy, loadingMore, failed) are cleared by every
+  // successful or terminal transition; removeDeleted preserves them. Use
+  // clearTotalMediaCount to set totalMediaCount back to null explicitly.
+  GalleryState copyWith({
+    GalleryAccess? access,
+    List<MediaAsset>? photos,
+    bool? busy,
+    bool? loadingMore,
+    bool? failed,
+    bool? hasMore,
+    GallerySort? sort,
+    int? totalMediaCount,
+    bool clearTotalMediaCount = false,
+  }) {
+    return GalleryState(
+      access: access ?? this.access,
+      photos: photos ?? this.photos,
+      busy: busy ?? this.busy,
+      loadingMore: loadingMore ?? this.loadingMore,
+      failed: failed ?? this.failed,
+      hasMore: hasMore ?? this.hasMore,
+      sort: sort ?? this.sort,
+      totalMediaCount: clearTotalMediaCount
+          ? null
+          : (totalMediaCount ?? this.totalMediaCount),
+    );
+  }
 }
 
 class GalleryController extends Notifier<GalleryState> {
@@ -83,11 +112,12 @@ class GalleryController extends Notifier<GalleryState> {
     // Clear stale thumbnails when access or the selected photo set changes.
     ref.invalidate(thumbnailProvider);
     ref.invalidate(galleryAlbumsProvider);
-    state = GalleryState(
-      access: state.access,
+    state = state.copyWith(
       busy: true,
-      sort: state.sort,
-      totalMediaCount: state.totalMediaCount,
+      photos: const [],
+      hasMore: false,
+      failed: false,
+      loadingMore: false,
     );
     try {
       final access = await _repository.access(request: request);
@@ -98,20 +128,25 @@ class GalleryController extends Notifier<GalleryState> {
             ).wait
           : (<MediaAsset>[], null);
       if (!ref.mounted || generation != _generation) return;
-      state = GalleryState(
+      state = state.copyWith(
         access: access,
         photos: photos,
         hasMore: photos.length == pageSize,
         sort: state.sort,
+        busy: false,
+        loadingMore: false,
+        failed: false,
+        clearTotalMediaCount: totalMediaCount == null,
         totalMediaCount: totalMediaCount,
       );
     } catch (_) {
       if (ref.mounted && generation == _generation) {
-        state = GalleryState(
-          access: state.access,
+        state = state.copyWith(
           failed: true,
-          sort: state.sort,
-          totalMediaCount: state.totalMediaCount,
+          photos: const [],
+          hasMore: false,
+          busy: false,
+          loadingMore: false,
         );
       }
     }
@@ -126,13 +161,11 @@ class GalleryController extends Notifier<GalleryState> {
     }
     final before = state;
     final generation = _generation;
-    state = GalleryState(
-      access: before.access,
-      photos: before.photos,
+    state = before.copyWith(
       hasMore: true,
       loadingMore: true,
-      sort: before.sort,
-      totalMediaCount: before.totalMediaCount,
+      failed: false,
+      busy: false,
     );
     try {
       final access = await _repository.access();
@@ -150,22 +183,25 @@ class GalleryController extends Notifier<GalleryState> {
       final byId = {
         for (final p in [...before.photos, ...photos]) p.id: p,
       };
-      state = GalleryState(
+      state = before.copyWith(
         access: access,
         photos: byId.values.toList(),
         hasMore: photos.length == pageSize,
         sort: before.sort,
-        totalMediaCount: before.totalMediaCount,
+        busy: false,
+        loadingMore: false,
+        failed: false,
       );
     } catch (_) {
       if (ref.mounted && generation == _generation) {
-        state = GalleryState(
+        state = before.copyWith(
           access: before.access,
           photos: before.photos,
           hasMore: true,
           failed: true,
           sort: before.sort,
-          totalMediaCount: before.totalMediaCount,
+          busy: false,
+          loadingMore: false,
         );
       }
     }
@@ -178,13 +214,7 @@ class GalleryController extends Notifier<GalleryState> {
       await refresh();
     } catch (_) {
       if (ref.mounted) {
-        state = GalleryState(
-          access: state.access,
-          photos: state.photos,
-          failed: true,
-          sort: state.sort,
-          totalMediaCount: state.totalMediaCount,
-        );
+        state = state.copyWith(failed: true, busy: false, loadingMore: false);
       }
     }
   }
@@ -194,12 +224,7 @@ class GalleryController extends Notifier<GalleryState> {
       await _repository.openSettings();
     } catch (_) {
       if (ref.mounted) {
-        state = GalleryState(
-          access: state.access,
-          photos: state.photos,
-          failed: true,
-          sort: state.sort,
-        );
+        state = state.copyWith(failed: true, busy: false, loadingMore: false);
       }
     }
   }
@@ -214,16 +239,11 @@ class GalleryController extends Notifier<GalleryState> {
     ref.invalidate(galleryAlbumsProvider);
     ref.invalidate(galleryAlbumProvider);
     ref.invalidate(galleryAlbumPhotosProvider);
-    state = GalleryState(
-      access: state.access,
+    state = state.copyWith(
       photos: state.photos
           .where((photo) => !deleted.contains(photo.id))
           .toList(),
-      busy: state.busy,
-      loadingMore: state.loadingMore,
-      failed: state.failed,
-      hasMore: state.hasMore,
-      sort: state.sort,
+      clearTotalMediaCount: state.totalMediaCount == null,
       totalMediaCount: state.totalMediaCount == null
           ? null
           : (state.totalMediaCount! - deleted.length).clamp(0, 1 << 31),
@@ -232,13 +252,7 @@ class GalleryController extends Notifier<GalleryState> {
 
   Future<void> selectSort(GallerySort sort) async {
     if (state.busy || state.loadingMore || state.sort == sort) return;
-    state = GalleryState(
-      access: state.access,
-      photos: state.photos,
-      hasMore: state.hasMore,
-      sort: sort,
-      totalMediaCount: state.totalMediaCount,
-    );
+    state = state.copyWith(sort: sort);
     unawaited(
       ref
           .read(localStoreProvider)

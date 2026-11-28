@@ -368,4 +368,82 @@ void main() {
     slowRepository.gate.complete();
     await restoring;
   });
+
+  test('restore denial preserves photos', () async {
+    final deniedRepo = FakeGallery()..permission = GalleryAccess.denied;
+    final deniedContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(deniedRepo)],
+    );
+    addTearDown(deniedContainer.dispose);
+    final deniedController = deniedContainer.read(cleanupProvider.notifier);
+    deniedController.start(photos);
+    deniedController.keep();
+    deniedController.markForDeletion();
+    final before = deniedContainer.read(cleanupProvider);
+    await deniedController.restore();
+    expect(deniedContainer.read(cleanupProvider).photos, before.photos);
+  });
+
+  test('restore denial preserves index', () async {
+    final deniedRepo = FakeGallery()..permission = GalleryAccess.denied;
+    final deniedContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(deniedRepo)],
+    );
+    addTearDown(deniedContainer.dispose);
+    final deniedController = deniedContainer.read(cleanupProvider.notifier);
+    deniedController.start(photos);
+    deniedController.keep();
+    deniedController.markForDeletion();
+    final before = deniedContainer.read(cleanupProvider);
+    await deniedController.restore();
+    expect(deniedContainer.read(cleanupProvider).index, before.index);
+  });
+
+  test('restore denial preserves pendingDeletion', () async {
+    final deniedRepo = FakeGallery()..permission = GalleryAccess.denied;
+    final deniedContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(deniedRepo)],
+    );
+    addTearDown(deniedContainer.dispose);
+    final deniedController = deniedContainer.read(cleanupProvider.notifier);
+    deniedController.start(photos);
+    deniedController.keep();
+    deniedController.markForDeletion();
+    final before = deniedContainer.read(cleanupProvider);
+    await deniedController.restore();
+    expect(
+      deniedContainer.read(cleanupProvider).pendingDeletion,
+      before.pendingDeletion,
+    );
+  });
+
+  test('restore denial preserves history', () async {
+    final deniedRepo = FakeGallery()..permission = GalleryAccess.denied;
+    final deniedContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(deniedRepo)],
+    );
+    addTearDown(deniedContainer.dispose);
+    final deniedController = deniedContainer.read(cleanupProvider.notifier);
+    deniedController.start(photos);
+    deniedController.keep();
+    deniedController.markForDeletion();
+    final before = deniedContainer.read(cleanupProvider);
+    await deniedController.restore();
+    expect(deniedContainer.read(cleanupProvider).history, before.history);
+  });
+
+  test('restore denial preserves source', () async {
+    final deniedRepo = FakeGallery()..permission = GalleryAccess.denied;
+    final deniedContainer = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(deniedRepo)],
+    );
+    addTearDown(deniedContainer.dispose);
+    final deniedController = deniedContainer.read(cleanupProvider.notifier);
+    deniedController.start(photos);
+    deniedController.keep();
+    deniedController.markForDeletion();
+    final before = deniedContainer.read(cleanupProvider);
+    await deniedController.restore();
+    expect(deniedContainer.read(cleanupProvider).source, before.source);
+  });
 }
