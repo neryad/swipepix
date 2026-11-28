@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Migration keeps the legacy session if any write fails.
+- After deletion, the stored media list is updated so resuming cleanup does not repeat photos.
+
 - Replaced manual state copies with copyWith in GalleryState and CleanupState; fixed openSettings() losing totalMediaCount and selectSort() discarding failed/busy.
 - Added refreshIfChanged (resumed-only refresh when access or media count changes) and guarded it against errors/concurrent loads.
 - Stopped invalidating all thumbnails on every refresh; invalidate only on access change.
@@ -26,6 +29,8 @@
 - Added reviewed-photo delete CTA copy with singular/plural localization.
 
 ### Changed
+
+- The cleanup session is now stored in two keys (media list and progress) with automatic migration from the previous format.
 
 - Simplified the delete flow: the Review screen is now the in-app confirmation step, and the red delete button proceeds directly to the system deletion request.
 - Updated delete review CTA from generic “Delete selected photos” to “Delete X reviewed photos”.
