@@ -1207,6 +1207,105 @@ void main() {
     final result = await controller.loadNextBatch();
     expect(result, NextBatchResult.failed);
   });
+
+  test(
+    'restore that discards missing photos persists atomically before recreate',
+    () async {
+      final store = MemoryLocalStore();
+      final repo = FakeGallery()
+        ..fetch = (_) async => [
+          MediaAsset(id: '1', createdAt: DateTime(2026, 1, 1)),
+          MediaAsset(id: '2', createdAt: DateTime(2026, 1, 2)),
+          MediaAsset(id: '3', createdAt: DateTime(2026, 1, 3)),
+        ];
+      final first = ProviderContainer(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          galleryRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(first.dispose);
+      final firstController = first.read(cleanupProvider.notifier);
+      firstController.start([
+        MediaAsset(id: '1', createdAt: DateTime(2026, 1, 1)),
+        MediaAsset(id: '2', createdAt: DateTime(2026, 1, 2)),
+        MediaAsset(id: '3', createdAt: DateTime(2026, 1, 3)),
+      ]);
+      firstController.keep();
+      firstController.markForDeletion();
+      await firstController.flushPersistence();
+      repo.unavailableIds.add('1');
+      await firstController.restore();
+      await firstController.flushPersistence();
+
+      final second = ProviderContainer(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          galleryRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(second.dispose);
+      final restored = second.read(cleanupProvider);
+      expect(restored.hasSession, isTrue);
+      expect(restored.photos.map((p) => p.id), ['2', '3']);
+      expect(restored.pendingDeletion, {'2'});
+    },
+  );
+
+  test('swipe then discardSession then paused does not write keys', () async {
+    final store = _CountingLocalStore();
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start([
+      MediaAsset(id: '1', createdAt: DateTime(2026, 1, 1)),
+      MediaAsset(id: '2', createdAt: DateTime(2026, 1, 2)),
+    ]);
+    await controller.flushPersistence();
+    final mediaBefore = store.mediaWrites;
+    final progressBefore = store.progressWrites;
+
+    controller.keep();
+    controller.discardSession();
+    controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await controller.flushPersistence();
+
+    expect(store.getString(LocalStoreKeys.cleanupSessionMedia), isNull);
+    expect(store.getString(LocalStoreKeys.cleanupSessionProgress), isNull);
+    expect(store.mediaWrites, mediaBefore);
+    expect(store.progressWrites, progressBefore);
+  });
+
+  test('flushPersistence with no pending progress does not write', () async {
+    final store = _CountingLocalStore();
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start([
+      MediaAsset(id: '1', createdAt: DateTime(2026, 1, 1)),
+      MediaAsset(id: '2', createdAt: DateTime(2026, 1, 2)),
+    ]);
+    await controller.flushPersistence();
+    final mediaBefore = store.mediaWrites;
+    final progressBefore = store.progressWrites;
+
+    await controller.flushPersistence();
+
+    expect(store.mediaWrites, mediaBefore);
+    expect(store.progressWrites, progressBefore);
+  });
 }
 
 class _CountingLocalStore implements LocalStore {

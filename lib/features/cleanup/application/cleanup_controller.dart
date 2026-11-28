@@ -303,8 +303,7 @@ class CleanupController extends Notifier<CleanupState>
         restoreFailed: false,
         loadingNextBatch: false,
       );
-      _persistMedia();
-      _persistProgress();
+      _persistAll();
       return true;
     } catch (_) {
       state = saved.copyWith(
@@ -541,13 +540,20 @@ class CleanupController extends Notifier<CleanupState>
   void _flushProgress() {
     _progressTimer?.cancel();
     _progressTimer = null;
-    if (!_progressDirty) return;
+    if (!_progressDirty || !_cachedState.hasSession) {
+      _progressDirty = false;
+      return;
+    }
     _progressDirty = false;
     _persistProgressNow();
   }
 
   void _persistProgressNow() {
-    if (_cachedState.photos.isEmpty) return;
+    if (!_cachedState.hasSession) {
+      _progressDirty = false;
+      return;
+    }
+    _progressDirty = false;
     final payload = jsonEncode({
       'version': 1,
       'mediaLength': _cachedState.photos.length,
