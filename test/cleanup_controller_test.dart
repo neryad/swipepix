@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swipepix/features/cleanup/application/cleanup_controller.dart';
@@ -225,4 +227,46 @@ void main() {
 
     expect(restoredContainer.read(cleanupProvider).hasSession, isFalse);
   });
+
+  test(
+    'negative saved index is clamped instead of dropping the session',
+    () async {
+      final store = MemoryLocalStore();
+      await store.setString(
+        LocalStoreKeys.cleanupSession,
+        jsonEncode({
+          'version': 1,
+          'index': -3,
+          'media': [
+            {
+              'id': 'one',
+              'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+            },
+            {
+              'id': 'two',
+              'createdAt': DateTime(2026, 1, 2).millisecondsSinceEpoch,
+            },
+          ],
+          'pending': <String>[],
+          'history': [
+            {'mediaId': 'one', 'decision': 'keep'},
+          ],
+          'source': {'type': 'library', 'sort': 'newest'},
+        }),
+      );
+      final restoredContainer = ProviderContainer(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          galleryRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(restoredContainer.dispose);
+
+      final restored = restoredContainer.read(cleanupProvider);
+      expect(restored.hasSession, isTrue);
+      expect(restored.index, 0);
+      expect(restored.current?.id, 'one');
+      expect(restored.history, isEmpty);
+    },
+  );
 }

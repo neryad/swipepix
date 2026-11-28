@@ -528,10 +528,12 @@ class CleanupController extends Notifier<CleanupState> {
           history.add(CleanupAction(mediaId: mediaId, decision: decision));
         }
       }
-      final savedIndex = (decoded['index'] as num?)?.toInt() ?? 0;
+      final savedIndex = ((decoded['index'] as num?)?.toInt() ?? 0)
+          .clamp(0, photos.length)
+          .toInt();
       return CleanupState(
         photos: photos,
-        index: savedIndex.clamp(0, photos.length),
+        index: savedIndex,
         pendingDeletion: pending,
         history: history.take(savedIndex).toList(growable: false),
         source: _decodeSource(decoded['source']),
