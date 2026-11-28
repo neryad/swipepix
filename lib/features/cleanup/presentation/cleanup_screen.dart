@@ -1072,7 +1072,27 @@ class _MediaCard extends ConsumerWidget {
                       : Stack(
                           fit: StackFit.expand,
                           children: [
-                            ColoredBox(color: palette.photoScrim),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: scheme.brightness == Brightness.dark
+                                      ? [
+                                          palette.accentLow.withValues(
+                                            alpha: 0.72,
+                                          ),
+                                          const Color(0xFF10121A),
+                                        ]
+                                      : [
+                                          palette.accentLow.withValues(
+                                            alpha: 0.5,
+                                          ),
+                                          scheme.surfaceContainerHighest,
+                                        ],
+                                ),
+                              ),
+                            ),
                             DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
