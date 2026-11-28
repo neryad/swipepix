@@ -476,6 +476,7 @@ class _StartCleanupButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(SwipeRadius.control),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: enabled ? onPressed : null,
           borderRadius: BorderRadius.circular(SwipeRadius.control),
