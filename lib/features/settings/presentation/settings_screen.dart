@@ -130,6 +130,7 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _selectLanguage(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
+    final current = ref.read(localeProvider)?.languageCode ?? 'system';
     final value = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -139,14 +140,23 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             ListTile(
               title: Text(l.system),
+              trailing: current == 'system'
+                  ? const Icon(Icons.check_rounded)
+                  : null,
               onTap: () => Navigator.pop(context, 'system'),
             ),
             ListTile(
               title: const Text('Español'),
+              trailing: current == 'es'
+                  ? const Icon(Icons.check_rounded)
+                  : null,
               onTap: () => Navigator.pop(context, 'es'),
             ),
             ListTile(
               title: const Text('English'),
+              trailing: current == 'en'
+                  ? const Icon(Icons.check_rounded)
+                  : null,
               onTap: () => Navigator.pop(context, 'en'),
             ),
           ],
@@ -161,6 +171,7 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _selectTheme(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
+    final current = ref.read(themeProvider);
     final value = await showModalBottomSheet<ThemeMode>(
       context: context,
       showDragHandle: true,
@@ -170,14 +181,23 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             ListTile(
               title: Text(l.system),
+              trailing: current == ThemeMode.system
+                  ? const Icon(Icons.check_rounded)
+                  : null,
               onTap: () => Navigator.pop(context, ThemeMode.system),
             ),
             ListTile(
               title: Text(l.light),
+              trailing: current == ThemeMode.light
+                  ? const Icon(Icons.check_rounded)
+                  : null,
               onTap: () => Navigator.pop(context, ThemeMode.light),
             ),
             ListTile(
               title: Text(l.dark),
+              trailing: current == ThemeMode.dark
+                  ? const Icon(Icons.check_rounded)
+                  : null,
               onTap: () => Navigator.pop(context, ThemeMode.dark),
             ),
           ],

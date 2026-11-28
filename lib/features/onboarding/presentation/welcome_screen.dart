@@ -96,14 +96,6 @@ class WelcomeScreen extends ConsumerWidget {
                     },
                     child: Text(l.connect),
                   ),
-                  const SizedBox(height: SwipeSpacing.sm),
-                  TextButton(
-                    onPressed: () {
-                      ref.read(onboardingProvider.notifier).complete();
-                      context.go(AppRoutes.gallery);
-                    },
-                    child: Text(l.skip),
-                  ),
                 ],
               ),
             ),

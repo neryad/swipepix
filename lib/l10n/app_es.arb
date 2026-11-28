@@ -191,5 +191,7 @@
   "media": "Medio",
   "videoPreviewTitle": "Vista previa de video",
   "loadingVideo": "Cargando video…",
-  "videoPreviewUnavailable": "No se pudo reproducir este video."
+  "videoPreviewUnavailable": "No se pudo reproducir este video.",
+  "emptyCleanupSessionTitle": "Sin sesión de limpieza",
+  "emptyCleanupSessionBody": "Inicia una limpieza desde tu biblioteca para revisar fotos y videos."
 }

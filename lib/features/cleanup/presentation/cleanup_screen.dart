@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../app/design_system.dart';
+import '../../../app/empty_state.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../gallery/application/gallery_controller.dart';
 import '../../gallery/domain/gallery_repository.dart';
@@ -1399,8 +1400,12 @@ class _EmptySession extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    return Center(
-      child: FilledButton(onPressed: onBack, child: Text(l.backToGallery)),
+    return AppEmptyState(
+      icon: Icons.photo_library_outlined,
+      title: l.emptyCleanupSessionTitle,
+      body: l.emptyCleanupSessionBody,
+      actionLabel: l.backToGallery,
+      onAction: onBack,
     );
   }
 }

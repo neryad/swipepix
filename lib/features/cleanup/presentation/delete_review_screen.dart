@@ -95,7 +95,6 @@ class DeleteReviewScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded),
                     ],
                   ),
                 ),

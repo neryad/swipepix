@@ -191,5 +191,7 @@
   "media": "Media",
   "videoPreviewTitle": "Video preview",
   "loadingVideo": "Loading video…",
-  "videoPreviewUnavailable": "This video could not be played."
+  "videoPreviewUnavailable": "This video could not be played.",
+  "emptyCleanupSessionTitle": "No cleanup session",
+  "emptyCleanupSessionBody": "Start a cleanup from your library to review photos and videos."
 }

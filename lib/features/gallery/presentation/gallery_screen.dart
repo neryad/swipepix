@@ -178,6 +178,17 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen>
                         ),
                       ),
                     if (!state.busy &&
+                        state.access == GalleryAccess.unsupported)
+                      Padding(
+                        padding: const EdgeInsets.only(top: SwipeSpacing.xl),
+                        child: AppEmptyState(
+                          icon: Icons.phonelink_off_outlined,
+                          title: l.appTitle,
+                          body: l.unsupported,
+                          compact: true,
+                        ),
+                      ),
+                    if (!state.busy &&
                         !state.failed &&
                         state.access.canRead &&
                         state.photos.isEmpty)
@@ -571,12 +582,9 @@ class _QuickCleanup extends StatelessWidget {
         Row(
           children: [
             Expanded(child: _SectionTitle(title: l.quickCleanup)),
-            Text(
-              l.seeAll,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: SwipePixPalette.of(context).accent,
-                fontWeight: FontWeight.w800,
-              ),
+            TextButton(
+              onPressed: () => context.push(AppRoutes.albums),
+              child: Text(l.seeAll),
             ),
           ],
         ),

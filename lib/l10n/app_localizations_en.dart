@@ -402,4 +402,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoPreviewUnavailable => 'This video could not be played.';
+
+  @override
+  String get emptyCleanupSessionTitle => 'No cleanup session';
+
+  @override
+  String get emptyCleanupSessionBody =>
+      'Start a cleanup from your library to review photos and videos.';
 }

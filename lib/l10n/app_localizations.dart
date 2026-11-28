@@ -739,6 +739,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This video could not be played.'**
   String get videoPreviewUnavailable;
+
+  /// No description provided for @emptyCleanupSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No cleanup session'**
+  String get emptyCleanupSessionTitle;
+
+  /// No description provided for @emptyCleanupSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a cleanup from your library to review photos and videos.'**
+  String get emptyCleanupSessionBody;
 }
 
 class _AppLocalizationsDelegate
