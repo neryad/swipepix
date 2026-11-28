@@ -87,3 +87,5 @@ Future<LocalStore> createProductionLocalStore() async {
 }
 
 final localStoreProvider = Provider<LocalStore>((ref) => MemoryLocalStore());
+
+final storageDegradedProvider = Provider<bool>((ref) => false);

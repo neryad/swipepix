@@ -195,5 +195,6 @@
   "emptyCleanupSessionTitle": "No cleanup session",
   "emptyCleanupSessionBody": "Start a cleanup from your library to review photos and videos.",
   "muteVideo": "Mute",
-  "unmuteVideo": "Unmute"
+  "unmuteVideo": "Unmute",
+  "storageDegradedWarning": "Your preferences and session can't be saved on this device."
 }

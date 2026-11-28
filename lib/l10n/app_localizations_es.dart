@@ -417,4 +417,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get unmuteVideo => 'Activar sonido';
+
+  @override
+  String get storageDegradedWarning =>
+      'No se pueden guardar tus preferencias ni tu sesión en este dispositivo.';
 }

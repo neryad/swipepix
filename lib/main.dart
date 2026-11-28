@@ -6,14 +6,19 @@ import 'core/data/local_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LocalStore store;
+  var storageDegraded = false;
   try {
     store = await createProductionLocalStore();
   } catch (_) {
     store = MemoryLocalStore();
+    storageDegraded = true;
   }
   runApp(
     ProviderScope(
-      overrides: [localStoreProvider.overrideWithValue(store)],
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        storageDegradedProvider.overrideWithValue(storageDegraded),
+      ],
       child: const SwipePixApp(),
     ),
   );

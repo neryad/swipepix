@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../app/design_system.dart';
 import '../../../app/empty_state.dart';
+import '../../../core/data/local_store.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../cleanup/application/cleanup_controller.dart';
 import '../application/gallery_controller.dart';
@@ -139,6 +140,14 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen>
                       label: activeSession ? l.startNewCleanup : l.startCleanup,
                       onPressed: () => _startSession(context),
                     ),
+                    if (ref.watch(storageDegradedProvider)) ...[
+                      const SizedBox(height: SwipeSpacing.md),
+                      _InlineMessage(
+                        icon: Icons.warning_amber_rounded,
+                        text: l.storageDegradedWarning,
+                        color: Theme.of(context).colorScheme.tertiary,
+                      ),
+                    ],
                     if (!state.access.canRead ||
                         state.access == GalleryAccess.limited) ...[
                       const SizedBox(height: SwipeSpacing.md),

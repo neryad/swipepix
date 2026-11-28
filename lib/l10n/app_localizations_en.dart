@@ -415,4 +415,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unmuteVideo => 'Unmute';
+
+  @override
+  String get storageDegradedWarning =>
+      'Your preferences and session can\'t be saved on this device.';
 }

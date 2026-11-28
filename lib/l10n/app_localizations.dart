@@ -763,6 +763,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unmute'**
   String get unmuteVideo;
+
+  /// No description provided for @storageDegradedWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your preferences and session can\'t be saved on this device.'**
+  String get storageDegradedWarning;
 }
 
 class _AppLocalizationsDelegate
