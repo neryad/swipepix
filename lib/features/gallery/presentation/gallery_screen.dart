@@ -59,7 +59,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.read(galleryProvider.notifier).refresh();
+      ref.read(galleryProvider.notifier).refreshIfChanged();
     }
   }
 

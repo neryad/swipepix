@@ -10,6 +10,7 @@ class FakeGallery implements GalleryRepository {
   GalleryAccess permission = GalleryAccess.authorized;
   int reads = 0;
   int requests = 0;
+  int? fakeMediaCount = 1;
   bool fail = false;
   List<String>? deleteResult;
   int deleteCalls = 0;
@@ -25,7 +26,7 @@ class FakeGallery implements GalleryRepository {
   }
 
   @override
-  Future<int?> mediaCount() async => 1;
+  Future<int?> mediaCount() async => fakeMediaCount;
 
   @override
   Future<List<GalleryAlbum>> albums({int? limit}) async => limit == null
@@ -363,6 +364,50 @@ test('selectSort clears failed and busy while preserving data', () async {
     beforePhotos.map((photo) => photo.id).toList(),
   );
 });
+
+
+  test('refreshIfChanged does nothing when access and count match', () async {
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    final beforeState = container.read(galleryProvider);
+    final readsBefore = repo.reads;
+    await controller.refreshIfChanged();
+    expect(repo.reads, readsBefore);
+    expect(container.read(galleryProvider), beforeState);
+  });
+
+  test('refreshIfChanged refreshes when media count changes', () async {
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    final readsBefore = repo.reads;
+    repo.fakeMediaCount = 2;
+    await controller.refreshIfChanged();
+    expect(repo.reads, greaterThan(readsBefore));
+  });
+
+  test('refreshIfChanged refreshes when access changes', () async {
+    final repo = FakeGallery();
+    final container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(galleryProvider.notifier);
+    await controller.refresh();
+    final readsBefore = repo.reads;
+    repo.permission = GalleryAccess.limited;
+    await controller.refreshIfChanged();
+    expect(repo.reads, greaterThan(readsBefore));
+  });
 
 }
 

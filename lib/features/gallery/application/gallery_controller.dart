@@ -107,6 +107,15 @@ class GalleryController extends Notifier<GalleryState> {
   }
 
   GalleryRepository get _repository => ref.read(galleryRepositoryProvider);
+  Future<void> refreshIfChanged() async {
+    final access = await _repository.access();
+    if (!ref.mounted) return;
+    final count = access.canRead ? await _repository.mediaCount() : null;
+    if (!ref.mounted) return;
+    if (access == state.access && count == state.totalMediaCount) return;
+    await refresh();
+  }
+
   Future<void> refresh({bool request = false}) async {
     final generation = ++_generation;
     // Clear stale thumbnails when access or the selected photo set changes.
