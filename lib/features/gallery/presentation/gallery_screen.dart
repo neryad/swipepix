@@ -9,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../cleanup/application/cleanup_controller.dart';
 import '../application/gallery_controller.dart';
 import '../domain/gallery_repository.dart';
+import 'media_photo_preview.dart';
 import 'media_video_preview.dart';
 import 'media_widgets.dart';
 
@@ -1254,11 +1255,11 @@ class MediaTile extends ConsumerWidget {
     return Semantics(
       label: label,
       image: !photo.isVideo,
-      button: photo.isVideo,
+      button: true,
       child: GestureDetector(
         onTap: photo.isVideo
             ? () => showMediaVideoPreview(context, photo)
-            : null,
+            : () => showMediaPhotoPreview(context, photo),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(SwipeRadius.tile),
           child: ColoredBox(
