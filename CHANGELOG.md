@@ -8,6 +8,7 @@
 - Added refreshIfChanged (resumed-only refresh when access or media count changes) and guarded it against errors/concurrent loads.
 - Stopped invalidating all thumbnails on every refresh; invalidate only on access change.
 - Made refresh failures preserve photos, totalMediaCount, hasMore and mark failed.
+- Split cleanup session persistence into media and progress keys with legacy migration.
 - Fixed CleanupScreen deck crash on viewports shorter than 360 px.
 - Fixed pagination offset drift after deletions by paginating on absolute offsets.
 - Fixed "Back to library" discarding a marked selection without confirmation.
