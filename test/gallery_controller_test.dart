@@ -339,9 +339,39 @@ void main() {
     await throwingController.openSettings();
     expect(throwingContainer.read(galleryProvider).sort, GallerySort.oldest);
   });
+
+test('selectSort clears failed and busy while preserving data', () async {
+  final repo = _ManageLimitedThrowingGallery()
+    ..permission = GalleryAccess.limited;
+  final container = ProviderContainer(
+    overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+  );
+  addTearDown(container.dispose);
+  final controller = container.read(galleryProvider.notifier);
+  await controller.refresh();
+  await controller.manageLimited();
+  final beforePhotos = container.read(galleryProvider).photos;
+  final beforeCount = container.read(galleryProvider).totalMediaCount;
+  await controller.selectSort(GallerySort.oldest);
+  final state = container.read(galleryProvider);
+  expect(state.failed, isFalse);
+  expect(state.busy, isFalse);
+  expect(state.sort, GallerySort.oldest);
+  expect(state.totalMediaCount, beforeCount);
+  expect(
+    state.photos.map((photo) => photo.id).toList(),
+    beforePhotos.map((photo) => photo.id).toList(),
+  );
+});
+
 }
 
 class _ThrowingGallery extends FakeGallery {
   @override
   Future<void> openSettings() async => throw StateError('boom');
+}
+
+class _ManageLimitedThrowingGallery extends FakeGallery {
+  @override
+  Future<void> manageLimited() async => throw StateError('boom');
 }

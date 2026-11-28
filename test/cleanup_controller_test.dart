@@ -446,4 +446,131 @@ void main() {
     await deniedController.restore();
     expect(deniedContainer.read(cleanupProvider).source, before.source);
   });
+  // appended tests
+  test('deletePending success resets deleting and deleteFailed', () async {
+    repository = FakeGallery();
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.markForDeletion();
+    final result = await controller.deletePending();
+    final state = container.read(cleanupProvider);
+    expect(state.deleting, isFalse);
+    expect(state.deleteFailed, isFalse);
+    expect(result.deleted, isNotEmpty);
+  });
+
+  test('deletePending partial sets deleteFailed true', () async {
+    repository = FakeGallery()..deleteResult = ['one'];
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.markForDeletion();
+    controller.keep();
+    controller.markForDeletion();
+    await controller.deletePending();
+    final state = container.read(cleanupProvider);
+    expect(state.deleting, isFalse);
+    expect(state.deleteFailed, isTrue);
+  });
+
+  test('deletePending failure resets deleting', () async {
+    repository = FakeGallery()..fail = true;
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.markForDeletion();
+    await controller.deletePending();
+    final state = container.read(cleanupProvider);
+    expect(state.deleting, isFalse);
+  });
+
+  test('restore success resets restoring and restoreFailed', () async {
+    repository = FakeGallery();
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.keep();
+    controller.markForDeletion();
+    final ok = await controller.restore();
+    final state = container.read(cleanupProvider);
+    expect(ok, isTrue);
+    expect(state.restoring, isFalse);
+    expect(state.restoreFailed, isFalse);
+  });
+
+  test('restore failure sets restoreFailed true', () async {
+    repository = FakeGallery()..permission = GalleryAccess.denied;
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.keep();
+    controller.markForDeletion();
+    final ok = await controller.restore();
+    final state = container.read(cleanupProvider);
+    expect(ok, isFalse);
+    expect(state.restoring, isFalse);
+    expect(state.restoreFailed, isTrue);
+  });
+
+  test('loadNextBatch with photos resets loadingNextBatch', () async {
+    repository = FakeGallery()
+      ..fetch = (offset) async => [
+            MediaAsset(id: 'four', createdAt: DateTime(2026, 1, 4)),
+          ];
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.keep();
+    controller.keep();
+    controller.keep();
+    await controller.loadNextBatch();
+    final state = container.read(cleanupProvider);
+    expect(state.loadingNextBatch, isFalse);
+  });
+
+  test('loadNextBatch empty resets loadingNextBatch', () async {
+    repository = FakeGallery();
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.keep();
+    controller.keep();
+    controller.keep();
+    await controller.loadNextBatch();
+    final state = container.read(cleanupProvider);
+    expect(state.loadingNextBatch, isFalse);
+  });
+
+  test('loadNextBatch exception resets loadingNextBatch', () async {
+    repository = FakeGallery()..fail = true;
+    container = ProviderContainer(
+      overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
+    );
+    controller = container.read(cleanupProvider.notifier);
+    controller.start(
+      photos,
+      source: const CleanupSource.album(albumId: 'a', albumName: 'A'),
+    );
+    controller.keep();
+    controller.keep();
+    controller.keep();
+    await controller.loadNextBatch();
+    final state = container.read(cleanupProvider);
+    expect(state.loadingNextBatch, isFalse);
+  });
 }

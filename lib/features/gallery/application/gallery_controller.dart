@@ -114,8 +114,6 @@ class GalleryController extends Notifier<GalleryState> {
     ref.invalidate(galleryAlbumsProvider);
     state = state.copyWith(
       busy: true,
-      photos: const [],
-      hasMore: false,
       failed: false,
       loadingMore: false,
     );
