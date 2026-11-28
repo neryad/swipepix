@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -354,10 +355,10 @@ class _ReviewDeckState extends State<_ReviewDeck>
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final horizontal = width < 390 ? 12.0 : 18.0;
-                final cardHeight = (constraints.maxHeight - 2).clamp(
-                  360.0,
-                  constraints.maxHeight,
-                );
+                final available = constraints.maxHeight;
+                final cardHeight = available < 360
+                    ? math.max(0.0, available)
+                    : available - 2;
                 return Center(
                   child: SizedBox(
                     height: cardHeight,
