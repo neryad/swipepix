@@ -261,6 +261,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noMorePhotos => 'No hay más elementos nuevos para revisar';
 
   @override
+  String get loadNextBatchFailed =>
+      'No se pudieron cargar más fotos. Reintentar.';
+
+  @override
   String get backToGallery => 'Volver a la galería';
 
   @override

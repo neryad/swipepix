@@ -506,6 +506,12 @@ abstract class AppLocalizations {
   /// **'There are no new items left to review'**
   String get noMorePhotos;
 
+  /// No description provided for @loadNextBatchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more photos. Try again.'**
+  String get loadNextBatchFailed;
+
   /// No description provided for @backToGallery.
   ///
   /// In en, this message translates to:

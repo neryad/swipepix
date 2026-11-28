@@ -76,8 +76,34 @@ class CleanupScreen extends ConsumerWidget {
                   totalCount: state.photos.length,
                   onLoadNext: canLoadNext
                       ? () async {
-                          final added = await controller.loadNextBatch();
-                          if (added == 0 && context.mounted) {
+                          final result = await controller.loadNextBatch();
+                          if (!context.mounted) return;
+                          if (result == NextBatchResult.failed) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l.loadNextBatchFailed),
+                                action: SnackBarAction(
+                                  label: l.retry,
+                                  onPressed: () async {
+                                    final retryResult =
+                                        await controller.loadNextBatch();
+                                    if (retryResult ==
+                                            NextBatchResult.failed &&
+                                        context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                l.loadNextBatchFailed,
+                                              ),
+                                            ),
+                                          );
+                                    }
+                                  },
+                                ),
+                              ),
+                            );
+                          } else if (result == NextBatchResult.exhausted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(content: Text(l.noMorePhotos)),
                             );

@@ -139,6 +139,7 @@
   "continueNextBatch": "Continue with the next batch",
   "loadingNextBatch": "Looking for more media…",
   "noMorePhotos": "There are no new items left to review",
+  "loadNextBatchFailed": "Could not load more photos. Try again.",
   "backToGallery": "Back to library",
   "discardSelectionTitle": "Discard selection?",
   "discardSelectionBody": "{count, plural, =1{You have 1 item marked for deletion.} other{You have {count} items marked for deletion.}}",

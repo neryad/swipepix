@@ -139,6 +139,7 @@
   "continueNextBatch": "Continuar con el siguiente lote",
   "loadingNextBatch": "Buscando más medios…",
   "noMorePhotos": "No hay más elementos nuevos para revisar",
+  "loadNextBatchFailed": "No se pudieron cargar más fotos. Reintentar.",
   "backToGallery": "Volver a la galería",
   "discardSelectionTitle": "¿Descartar la selección?",
   "discardSelectionBody": "{count, plural, =1{Tienes 1 elemento marcado para borrar.} other{Tienes {count} elementos marcados para borrar.}}",

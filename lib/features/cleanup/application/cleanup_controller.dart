@@ -48,6 +48,8 @@ class CleanupSource {
   final GallerySort sort;
 }
 
+enum NextBatchResult { loaded, exhausted, failed }
+
 class CleanupState {
   CleanupState({
     List<MediaAsset> photos = const [],
@@ -333,8 +335,10 @@ class CleanupController extends Notifier<CleanupState>
     return _writeQueue;
   }
 
-  Future<int> loadNextBatch() async {
-    if (!state.isComplete || state.loadingNextBatch || state.deleting) return 0;
+  Future<NextBatchResult> loadNextBatch() async {
+    if (!state.isComplete || state.loadingNextBatch || state.deleting) {
+      return NextBatchResult.failed;
+    }
     final completed = state;
     state = completed.copyWith(
       loadingNextBatch: true,
@@ -353,7 +357,7 @@ class CleanupController extends Notifier<CleanupState>
           restoring: false,
           hasMore: false,
         );
-        return 0;
+        return NextBatchResult.exhausted;
       }
       final batch = next
           .take(GalleryController.pageSize)
@@ -366,14 +370,14 @@ class CleanupController extends Notifier<CleanupState>
         hasMore: batch.length == GalleryController.pageSize,
       );
       _persistAll();
-      return batch.length;
+      return NextBatchResult.loaded;
     } catch (_) {
       state = completed.copyWith(
         loadingNextBatch: false,
         deleting: false,
         restoring: false,
       );
-      return 0;
+      return NextBatchResult.failed;
     }
   }
 
