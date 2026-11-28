@@ -59,6 +59,7 @@ class CleanupState {
     this.restoring = false,
     this.restoreFailed = false,
     this.loadingNextBatch = false,
+    this.hasMore = true,
     this.source = const CleanupSource.library(),
   }) : photos = List.unmodifiable(photos),
        pendingDeletion = Set.unmodifiable(pendingDeletion),
@@ -73,6 +74,7 @@ class CleanupState {
   final bool restoring;
   final bool restoreFailed;
   final bool loadingNextBatch;
+  final bool hasMore;
   final CleanupSource source;
 
   // Transient flags: deleting, restoring and loadingNextBatch are set true only
@@ -90,6 +92,7 @@ class CleanupState {
     bool? restoring,
     bool? restoreFailed,
     bool? loadingNextBatch,
+    bool? hasMore,
     CleanupSource? source,
   }) {
     return CleanupState(
@@ -102,6 +105,7 @@ class CleanupState {
       restoring: restoring ?? this.restoring,
       restoreFailed: restoreFailed ?? this.restoreFailed,
       loadingNextBatch: loadingNextBatch ?? this.loadingNextBatch,
+      hasMore: hasMore ?? this.hasMore,
       source: source ?? this.source,
     );
   }
@@ -120,7 +124,8 @@ final cleanupProvider = NotifierProvider<CleanupController, CleanupState>(
   CleanupController.new,
 );
 
-class CleanupController extends Notifier<CleanupState> with WidgetsBindingObserver {
+class CleanupController extends Notifier<CleanupState>
+    with WidgetsBindingObserver {
   Future<void> _writeQueue = Future.value();
   Timer? _progressTimer;
   bool _progressDirty = false;
@@ -346,6 +351,7 @@ class CleanupController extends Notifier<CleanupState> with WidgetsBindingObserv
           loadingNextBatch: false,
           deleting: false,
           restoring: false,
+          hasMore: false,
         );
         return 0;
       }
@@ -357,6 +363,7 @@ class CleanupController extends Notifier<CleanupState> with WidgetsBindingObserv
         loadingNextBatch: false,
         deleting: false,
         restoring: false,
+        hasMore: batch.length == GalleryController.pageSize,
       );
       _persistAll();
       return batch.length;
@@ -607,7 +614,9 @@ class CleanupController extends Notifier<CleanupState> with WidgetsBindingObserv
               mediaDecoded.length) {
             _writeQueue = _writeQueue
                 .then((_) => _store.remove(LocalStoreKeys.cleanupSessionMedia))
-                .then((_) => _store.remove(LocalStoreKeys.cleanupSessionProgress))
+                .then(
+                  (_) => _store.remove(LocalStoreKeys.cleanupSessionProgress),
+                )
                 .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
                 .catchError((_) {});
             return CleanupState();
@@ -764,7 +773,9 @@ class CleanupController extends Notifier<CleanupState> with WidgetsBindingObserv
         .then(
           (_) => _store.setString(
             LocalStoreKeys.cleanupSessionMedia,
-            jsonEncode([for (final photo in state.photos) _encodeMediaAsset(photo)]),
+            jsonEncode([
+              for (final photo in state.photos) _encodeMediaAsset(photo),
+            ]),
           ),
         )
         .then(

@@ -29,7 +29,10 @@ class CleanupScreen extends ConsumerWidget {
     final hasLoadedNext = gallery.photos.any(
       (photo) => !sessionIds.contains(photo.id),
     );
-    final canLoadNext = hasLoadedNext || gallery.hasMore;
+    final isAlbumSource = state.source.type == CleanupSourceType.album;
+    final canLoadNext = isAlbumSource
+        ? state.hasMore
+        : (hasLoadedNext || gallery.hasMore);
     final isActiveReview = state.photos.isNotEmpty && !state.isComplete;
     return PopScope(
       canPop: context.canPop(),
