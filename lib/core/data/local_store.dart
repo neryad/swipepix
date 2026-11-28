@@ -15,6 +15,8 @@ abstract final class LocalStoreKeys {
   static const theme = 'swipepix.settings.theme';
   static const gallerySort = 'swipepix.gallery.sort';
   static const cleanupSession = 'swipepix.cleanup.session.v1';
+  static const cleanupSessionMedia = 'swipepix.cleanup.session.media.v2';
+  static const cleanupSessionProgress = 'swipepix.cleanup.session.progress.v2';
 
   static const all = <String>{
     onboardingComplete,
@@ -22,6 +24,8 @@ abstract final class LocalStoreKeys {
     theme,
     gallerySort,
     cleanupSession,
+    cleanupSessionMedia,
+    cleanupSessionProgress,
   };
 }
 

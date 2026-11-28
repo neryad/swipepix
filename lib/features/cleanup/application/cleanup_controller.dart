@@ -124,8 +124,7 @@ class CleanupController extends Notifier<CleanupState> {
   LocalStore get _store => ref.read(localStoreProvider);
 
   @override
-  CleanupState build() =>
-      _decodeSession(_store.getString(LocalStoreKeys.cleanupSession));
+  CleanupState build() => _decodeSession();
 
   void start(
     Iterable<MediaAsset> photos, {
@@ -138,7 +137,8 @@ class CleanupController extends Notifier<CleanupState> {
       photos: unique.values.toList(growable: false),
       source: source,
     );
-    _persist();
+    _persistMedia();
+    _persistProgress();
   }
 
   void keep() => _decide(CleanupDecision.keep);
@@ -165,7 +165,7 @@ class CleanupController extends Notifier<CleanupState> {
       restoreFailed: false,
       loadingNextBatch: false,
     );
-    _persist();
+    _persistProgress();
   }
 
   void undo() {
@@ -185,7 +185,7 @@ class CleanupController extends Notifier<CleanupState> {
       restoreFailed: false,
       loadingNextBatch: false,
     );
-    _persist();
+    _persistProgress();
   }
 
   void unmark(String id) {
@@ -203,7 +203,7 @@ class CleanupController extends Notifier<CleanupState> {
       restoreFailed: false,
       loadingNextBatch: false,
     );
-    _persist();
+    _persistProgress();
   }
 
   Future<bool> restore() async {
@@ -268,7 +268,8 @@ class CleanupController extends Notifier<CleanupState> {
         restoreFailed: false,
         loadingNextBatch: false,
       );
-      _persist();
+      _persistMedia();
+      _persistProgress();
       return true;
     } catch (_) {
       state = saved.copyWith(
@@ -286,6 +287,8 @@ class CleanupController extends Notifier<CleanupState> {
     state = CleanupState();
     _writeQueue = _writeQueue
         .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
+        .then((_) => _store.remove(LocalStoreKeys.cleanupSessionMedia))
+        .then((_) => _store.remove(LocalStoreKeys.cleanupSessionProgress))
         .catchError((_) {});
   }
 
@@ -321,7 +324,7 @@ class CleanupController extends Notifier<CleanupState> {
         deleting: false,
         restoring: false,
       );
-      _persist();
+      _persistMedia();
       return batch.length;
     } catch (_) {
       state = completed.copyWith(
@@ -402,7 +405,7 @@ class CleanupController extends Notifier<CleanupState> {
           restoreFailed: false,
           loadingNextBatch: false,
         );
-        _persist();
+        _persistProgress();
         return DeleteOutcome(deleted: const [], remaining: requested);
       }
       final returned = await ref
@@ -437,7 +440,7 @@ class CleanupController extends Notifier<CleanupState> {
         _clearStored();
       } else {
         state = updated;
-        _persist();
+        _persistProgress();
       }
       return DeleteOutcome(
         deleted: deleted.toList(growable: false),
@@ -451,35 +454,48 @@ class CleanupController extends Notifier<CleanupState> {
         restoreFailed: false,
         loadingNextBatch: false,
       );
-      _persist();
+      _persistProgress();
       return DeleteOutcome(deleted: const [], remaining: requested);
     }
   }
 
-  void _persist() {
-    final payload = _encodeSession(state);
+  void _persistMedia() {
+    final payload = jsonEncode([
+      for (final photo in state.photos) _encodeMediaAsset(photo),
+    ]);
     _writeQueue = _writeQueue
-        .then((_) => _store.setString(LocalStoreKeys.cleanupSession, payload))
+        .then(
+          (_) => _store.setString(LocalStoreKeys.cleanupSessionMedia, payload),
+        )
+        .catchError((_) {});
+  }
+
+  void _persistProgress() {
+    final payload = jsonEncode({
+      'version': 1,
+      'index': state.index,
+      'pending': state.pendingDeletion.toList(growable: false),
+      'source': _encodeSource(state.source),
+      'history': [
+        for (final action in state.history)
+          {'mediaId': action.mediaId, 'decision': action.decision.name},
+      ],
+    });
+    _writeQueue = _writeQueue
+        .then(
+          (_) =>
+              _store.setString(LocalStoreKeys.cleanupSessionProgress, payload),
+        )
         .catchError((_) {});
   }
 
   void _clearStored() {
     _writeQueue = _writeQueue
         .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
+        .then((_) => _store.remove(LocalStoreKeys.cleanupSessionMedia))
+        .then((_) => _store.remove(LocalStoreKeys.cleanupSessionProgress))
         .catchError((_) {});
   }
-
-  String _encodeSession(CleanupState value) => jsonEncode({
-    'version': 1,
-    'index': value.index,
-    'media': [for (final photo in value.photos) _encodeMediaAsset(photo)],
-    'pending': value.pendingDeletion.toList(growable: false),
-    'source': _encodeSource(value.source),
-    'history': [
-      for (final action in value.history)
-        {'mediaId': action.mediaId, 'decision': action.decision.name},
-    ],
-  });
 
   Map<String, Object?> _encodeSource(CleanupSource source) => {
     'type': source.type.name,
@@ -505,12 +521,96 @@ class CleanupController extends Notifier<CleanupState> {
     return result;
   }
 
-  CleanupState _decodeSession(String? raw) {
-    if (raw == null) return CleanupState();
+  CleanupState _decodeSession() {
+    final mediaRaw = _store.getString(LocalStoreKeys.cleanupSessionMedia);
+    final progressRaw = _store.getString(LocalStoreKeys.cleanupSessionProgress);
+    final oldRaw = _store.getString(LocalStoreKeys.cleanupSession);
+
+    if (mediaRaw != null && progressRaw != null) {
+      final split = _decodeSplit(mediaRaw, progressRaw);
+      if (split != null) {
+        _store.remove(LocalStoreKeys.cleanupSession);
+        return split;
+      }
+      if (oldRaw != null) return _migrateFromLegacy(oldRaw);
+      return CleanupState();
+    }
+    if (mediaRaw != null || progressRaw != null) {
+      if (oldRaw != null) return _migrateFromLegacy(oldRaw);
+      return CleanupState();
+    }
+    if (oldRaw != null) return _migrateFromLegacy(oldRaw);
+    return CleanupState();
+  }
+
+  CleanupState? _decodeSplit(String mediaRaw, String progressRaw) {
+    try {
+      final mediaDecoded = jsonDecode(mediaRaw);
+      if (mediaDecoded is! List) return null;
+      final photos = <MediaAsset>[];
+      for (final item in mediaDecoded) {
+        if (item is! Map<String, dynamic>) continue;
+        final id = item['id'];
+        final createdAt = item['createdAt'];
+        if (id is! String || createdAt is! num) continue;
+        photos.add(
+          MediaAsset(
+            id: id,
+            createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
+            sizeBytes: (item['sizeBytes'] as num?)?.toInt(),
+            mediaType: _decodeMediaType(item['mediaType']),
+            duration: _decodeDuration(item['durationSeconds']),
+          ),
+        );
+      }
+      if (photos.isEmpty) return null;
+      final progressDecoded = jsonDecode(progressRaw);
+      if (progressDecoded is! Map<String, dynamic> ||
+          progressDecoded['version'] != 1) {
+        return null;
+      }
+      final validIds = photos.map((photo) => photo.id).toSet();
+      final pending = (progressDecoded['pending'] as List? ?? const [])
+          .whereType<String>()
+          .where(validIds.contains)
+          .toSet();
+      final history = <CleanupAction>[];
+      for (final item in progressDecoded['history'] as List? ?? const []) {
+        if (item is! Map<String, dynamic>) continue;
+        final mediaId = item['mediaId'] ?? item['photoId'];
+        final decisionName = item['decision'];
+        if (mediaId is! String ||
+            decisionName is! String ||
+            !validIds.contains(mediaId)) {
+          continue;
+        }
+        final decision = CleanupDecision.values
+            .where((value) => value.name == decisionName)
+            .firstOrNull;
+        if (decision != null) {
+          history.add(CleanupAction(mediaId: mediaId, decision: decision));
+        }
+      }
+      final savedIndex = ((progressDecoded['index'] as num?)?.toInt() ?? 0)
+          .clamp(0, photos.length)
+          .toInt();
+      return CleanupState(
+        photos: photos,
+        index: savedIndex,
+        pendingDeletion: pending,
+        history: history.take(savedIndex).toList(growable: false),
+        source: _decodeSource(progressDecoded['source']),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  CleanupState? _decodeLegacy(String raw) {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
-        return CleanupState();
+        return null;
       }
       final photos = <MediaAsset>[];
       final savedMedia =
@@ -530,7 +630,7 @@ class CleanupController extends Notifier<CleanupState> {
           ),
         );
       }
-      if (photos.isEmpty) return CleanupState();
+      if (photos.isEmpty) return null;
       final validIds = photos.map((photo) => photo.id).toSet();
       final pending = (decoded['pending'] as List? ?? const [])
           .whereType<String>()
@@ -564,8 +664,32 @@ class CleanupController extends Notifier<CleanupState> {
         source: _decodeSource(decoded['source']),
       );
     } catch (_) {
-      return CleanupState();
+      return null;
     }
+  }
+
+  CleanupState _migrateFromLegacy(String raw) {
+    final state = _decodeLegacy(raw);
+    if (state == null) return CleanupState();
+    _store.setString(
+      LocalStoreKeys.cleanupSessionMedia,
+      jsonEncode([for (final photo in state.photos) _encodeMediaAsset(photo)]),
+    );
+    _store.setString(
+      LocalStoreKeys.cleanupSessionProgress,
+      jsonEncode({
+        'version': 1,
+        'index': state.index,
+        'pending': state.pendingDeletion.toList(growable: false),
+        'source': _encodeSource(state.source),
+        'history': [
+          for (final action in state.history)
+            {'mediaId': action.mediaId, 'decision': action.decision.name},
+        ],
+      }),
+    );
+    _store.remove(LocalStoreKeys.cleanupSession);
+    return state;
   }
 
   MediaType _decodeMediaType(Object? raw) {

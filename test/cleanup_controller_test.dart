@@ -526,8 +526,8 @@ void main() {
   test('loadNextBatch with photos resets loadingNextBatch', () async {
     repository = FakeGallery()
       ..fetch = (offset) async => [
-            MediaAsset(id: 'four', createdAt: DateTime(2026, 1, 4)),
-          ];
+        MediaAsset(id: 'four', createdAt: DateTime(2026, 1, 4)),
+      ];
     container = ProviderContainer(
       overrides: [galleryRepositoryProvider.overrideWithValue(repository)],
     );
@@ -573,4 +573,150 @@ void main() {
     final state = container.read(cleanupProvider);
     expect(state.loadingNextBatch, isFalse);
   });
+
+  test('100 decisions write media key only once', () async {
+    final store = _CountingLocalStore();
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    await controller.flushPersistence();
+    final mediaWritesAfterStart = store.mediaWrites;
+    for (var i = 0; i < 100; i++) {
+      if (container.read(cleanupProvider).current != null) {
+        controller.keep();
+      }
+    }
+    await controller.flushPersistence();
+    expect(store.mediaWrites, mediaWritesAfterStart);
+    expect(store.mediaWrites, 1);
+  });
+
+  test('session round trips after flush and recreate', () async {
+    final store = MemoryLocalStore();
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.keep();
+    controller.markForDeletion();
+    await controller.flushPersistence();
+    container.dispose();
+
+    final container2 = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container2.dispose);
+    final restored = container2.read(cleanupProvider);
+    expect(restored.photos, hasLength(3));
+    expect(restored.index, 2);
+    expect(restored.pendingDeletion, contains('two'));
+  });
+
+  test('migrates from legacy v1 json', () async {
+    final store = MemoryLocalStore();
+    final legacy = jsonEncode({
+      'version': 1,
+      'index': 1,
+      'media': [
+        {
+          'id': 'one',
+          'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+        },
+      ],
+      'pending': <String>[],
+      'source': {'type': 'library', 'sort': 'newest'},
+      'history': <Map<String, dynamic>>[],
+    });
+    await store.setString(LocalStoreKeys.cleanupSession, legacy);
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final state = container.read(cleanupProvider);
+    expect(state.photos.map((p) => p.id), contains('one'));
+    expect(state.index, 1);
+  });
+
+  test('interrupted migration with new and old keys keeps new data', () async {
+    final store = MemoryLocalStore();
+    final mediaPayload = jsonEncode([
+      {
+        'id': 'new',
+        'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+      },
+    ]);
+    final progressPayload = jsonEncode({
+      'version': 1,
+      'index': 0,
+      'pending': <String>[],
+      'source': {'type': 'library', 'sort': 'newest'},
+      'history': <Map<String, dynamic>>[],
+    });
+    await store.setString(LocalStoreKeys.cleanupSessionMedia, mediaPayload);
+    await store.setString(LocalStoreKeys.cleanupSessionProgress, progressPayload);
+    await store.setString(LocalStoreKeys.cleanupSession, '{"version":1}');
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final state = container.read(cleanupProvider);
+    expect(state.photos.map((p) => p.id), contains('new'));
+  });
+
+  test('corrupt progress key returns empty state', () async {
+    final store = MemoryLocalStore();
+    final mediaPayload = jsonEncode([
+      {
+        'id': 'one',
+        'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+      },
+    ]);
+    await store.setString(LocalStoreKeys.cleanupSessionMedia, mediaPayload);
+    await store.setString(LocalStoreKeys.cleanupSessionProgress, '{not json');
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final state = container.read(cleanupProvider);
+    expect(state.photos, isEmpty);
+  });
+
+  test('LocalStoreKeys.all contains new cleanup keys', () {
+    expect(
+      LocalStoreKeys.all,
+      containsAll([
+        LocalStoreKeys.cleanupSessionMedia,
+        LocalStoreKeys.cleanupSessionProgress,
+      ]),
+    );
+  });
+}
+
+class _CountingLocalStore implements LocalStore {
+  final MemoryLocalStore _inner = MemoryLocalStore();
+  int mediaWrites = 0;
+  int progressWrites = 0;
+
+  @override
+  bool? getBool(String key) => _inner.getBool(key);
+
+  @override
+  String? getString(String key) => _inner.getString(key);
+
+  @override
+  Future<void> setBool(String key, bool value) => _inner.setBool(key, value);
+
+  @override
+  Future<void> setString(String key, String value) async {
+    if (key == LocalStoreKeys.cleanupSessionMedia) mediaWrites++;
+    if (key == LocalStoreKeys.cleanupSessionProgress) progressWrites++;
+    await _inner.setString(key, value);
+  }
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
 }
