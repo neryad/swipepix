@@ -829,6 +829,117 @@ void main() {
     expect(controller2.state.current?.id, 'D');
   });
 
+
+  test('round trips with coherent mediaLength', () async {
+    final store = MemoryLocalStore();
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    controller.start(photos);
+    controller.keep();
+    await controller.flushPersistence();
+    container.dispose();
+
+    final progressRaw = store.getString(LocalStoreKeys.cleanupSessionProgress)!;
+    final progress = jsonDecode(progressRaw) as Map<String, dynamic>;
+    expect(progress['mediaLength'], 3);
+
+    final container2 = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container2.dispose);
+    final restored = container2.read(cleanupProvider);
+    expect(restored.photos, hasLength(3));
+    expect(restored.index, 1);
+  });
+
+  test('inconsistent mediaLength returns empty and clears keys', () async {
+    final store = MemoryLocalStore();
+    final mediaPayload = jsonEncode([
+      {
+        'id': 'one',
+        'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+      },
+    ]);
+    final progressPayload = jsonEncode({
+      'version': 1,
+      'index': 0,
+      'pending': <String>[],
+      'source': {'type': 'library', 'sort': 'newest'},
+      'history': <Map<String, dynamic>>[],
+      'mediaLength': 2,
+    });
+    await store.setString(LocalStoreKeys.cleanupSessionMedia, mediaPayload);
+    await store.setString(LocalStoreKeys.cleanupSessionProgress, progressPayload);
+
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final state = container.read(cleanupProvider);
+    expect(state.photos, isEmpty);
+    final controller = container.read(cleanupProvider.notifier);
+    await controller.flushPersistence();
+    expect(store.getString(LocalStoreKeys.cleanupSessionMedia), isNull);
+    expect(store.getString(LocalStoreKeys.cleanupSessionProgress), isNull);
+    container.dispose();
+  });
+
+  test('progress without mediaLength still loads', () async {
+    final store = MemoryLocalStore();
+    final mediaPayload = jsonEncode([
+      {
+        'id': 'one',
+        'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+      },
+    ]);
+    final progressPayload = jsonEncode({
+      'version': 1,
+      'index': 0,
+      'pending': <String>[],
+      'source': {'type': 'library', 'sort': 'newest'},
+      'history': <Map<String, dynamic>>[],
+    });
+    await store.setString(LocalStoreKeys.cleanupSessionMedia, mediaPayload);
+    await store.setString(LocalStoreKeys.cleanupSessionProgress, progressPayload);
+
+    final container = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final state = container.read(cleanupProvider);
+    expect(state.photos.map((p) => p.id), contains('one'));
+  });
+
+  test('after deletePending mediaLength matches photos', () async {
+    final store = MemoryLocalStore();
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(FakeGallery()),
+      ],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    final media = [
+      for (final id in ['A', 'B', 'C', 'D', 'E'])
+        MediaAsset(id: id, createdAt: DateTime(2026, 1, 1)),
+    ];
+    controller.start(media);
+    controller.markForDeletion();
+    controller.markForDeletion();
+    controller.keep();
+    await controller.deletePending();
+    await controller.flushPersistence();
+
+    final progressRaw = store.getString(LocalStoreKeys.cleanupSessionProgress)!;
+    final progress = jsonDecode(progressRaw) as Map<String, dynamic>;
+    final mediaRaw = store.getString(LocalStoreKeys.cleanupSessionMedia)!;
+    final mediaList = jsonDecode(mediaRaw) as List;
+    expect(progress['mediaLength'], mediaList.length);
+    expect(progress['mediaLength'], 3);
+    container.dispose();
+  });
+
 }
 
 class _CountingLocalStore implements LocalStore {

@@ -482,6 +482,7 @@ class CleanupController extends Notifier<CleanupState> {
   void _persistProgress() {
     final payload = jsonEncode({
       'version': 1,
+      'mediaLength': state.photos.length,
       'index': state.index,
       'pending': state.pendingDeletion.toList(growable: false),
       'source': _encodeSource(state.source),
@@ -536,6 +537,23 @@ class CleanupController extends Notifier<CleanupState> {
     final oldRaw = _store.getString(LocalStoreKeys.cleanupSession);
 
     if (mediaRaw != null && progressRaw != null) {
+      try {
+        final mediaDecoded = jsonDecode(mediaRaw);
+        final progressDecoded = jsonDecode(progressRaw);
+        if (mediaDecoded is List &&
+            progressDecoded is Map<String, dynamic> &&
+            progressDecoded['mediaLength'] is num) {
+          if ((progressDecoded['mediaLength'] as num).toInt() !=
+              mediaDecoded.length) {
+            _writeQueue = _writeQueue
+                .then((_) => _store.remove(LocalStoreKeys.cleanupSessionMedia))
+                .then((_) => _store.remove(LocalStoreKeys.cleanupSessionProgress))
+                .then((_) => _store.remove(LocalStoreKeys.cleanupSession))
+                .catchError((_) {});
+            return CleanupState();
+          }
+        }
+      } catch (_) {}
       final split = _decodeSplit(mediaRaw, progressRaw);
       if (split != null) {
         _writeQueue = _writeQueue
@@ -693,6 +711,7 @@ class CleanupController extends Notifier<CleanupState> {
           (_) => _store.setString(
             LocalStoreKeys.cleanupSessionProgress,
             jsonEncode({
+              'mediaLength': state.photos.length,
               'version': 1,
               'index': state.index,
               'pending': state.pendingDeletion.toList(growable: false),
