@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Replaced manual state copies with copyWith in GalleryState and CleanupState; fixed openSettings() losing totalMediaCount and selectSort() discarding failed/busy.
 - Fixed CleanupScreen deck crash on viewports shorter than 360 px.
 - Fixed pagination offset drift after deletions by paginating on absolute offsets.
 - Fixed "Back to library" discarding a marked selection without confirmation.
