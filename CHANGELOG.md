@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Inconsistent persisted sessions are discarded instead of partially loaded.
+- loadNextBatch now keeps stored media and progress consistent after loading a new batch.
+- Cleanup progress persistence is debounced and flushed on pause/inactive/detached/dispose.
+
+
 - Migration keeps the legacy session if any write fails.
 - After deletion, the stored media list is updated so resuming cleanup does not repeat photos.
 
