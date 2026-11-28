@@ -108,7 +108,7 @@ void main() {
     tester,
   ) async {
     final repo = FakeGallery()
-      ..fetch = (page) async => page == 0
+      ..fetch = (offset) async => offset == 0
           ? List.generate(
               GalleryController.pageSize,
               (index) => MediaAsset(id: '$index', createdAt: DateTime(2026)),

@@ -37,8 +37,8 @@ class FakeGallery implements GalleryRepository {
       fakeAlbums.where((album) => album.id == id).firstOrNull;
 
   @override
-  Future<List<MediaAsset>> page(
-    int page,
+  Future<List<MediaAsset>> pageFrom(
+    int offset,
     int size, {
     GallerySort sort = GallerySort.newest,
   }) async {
@@ -46,21 +46,21 @@ class FakeGallery implements GalleryRepository {
     requestedSorts.add(sort);
     if (fail) throw StateError('Unavailable');
     return fetch != null
-        ? await fetch!(page)
+        ? await fetch!(offset)
         : [MediaAsset(id: 'one', createdAt: DateTime(2026))];
   }
 
   @override
-  Future<List<MediaAsset>> albumPage(
+  Future<List<MediaAsset>> albumPageFrom(
     String albumId,
-    int page,
+    int offset,
     int size, {
     GallerySort sort = GallerySort.newest,
   }) async {
     requestedSorts.add(sort);
     if (fail) throw StateError('Unavailable');
     return fetchAlbum != null
-        ? await fetchAlbum!(albumId, page)
+        ? await fetchAlbum!(albumId, offset)
         : [MediaAsset(id: '$albumId-one', createdAt: DateTime(2026))];
   }
 
@@ -140,7 +140,7 @@ void main() {
     expect(container.read(galleryProvider).photos, hasLength(1));
   });
   test('pagination deduplicates and stops at last page', () async {
-    repo.fetch = (page) async => page == 0
+    repo.fetch = (offset) async => offset == 0
         ? List.generate(
             60,
             (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
@@ -159,7 +159,7 @@ void main() {
   });
   test('pagination keeps existing photos visible while loading', () async {
     final nextPage = Completer<List<MediaAsset>>();
-    repo.fetch = (page) async => page == 0
+    repo.fetch = (offset) async => offset == 0
         ? List.generate(
             GalleryController.pageSize,
             (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
@@ -243,4 +243,38 @@ void main() {
       expect(container.read(galleryProvider).photos, isEmpty);
     },
   );
+  test('offset pagination does not skip media after deletions', () async {
+    final library = List.generate(
+      150,
+      (index) => MediaAsset(id: '$index', createdAt: DateTime(2026)),
+    );
+    repo.fetch = (offset) async => library
+        .skip(offset)
+        .take(GalleryController.pageSize)
+        .toList(growable: false);
+    await controller.refresh();
+    expect(container.read(galleryProvider).photos, hasLength(60));
+
+    final deleted = library.take(12).map((photo) => photo.id).toList();
+    library.removeWhere((photo) => deleted.contains(photo.id));
+    controller.removeDeleted(deleted);
+
+    for (
+      var loads = 0;
+      loads < 10 && container.read(galleryProvider).hasMore;
+      loads++
+    ) {
+      await controller.loadMore();
+    }
+
+    final loaded = container
+        .read(galleryProvider)
+        .photos
+        .map((photo) => photo.id)
+        .toSet();
+    expect(loaded, hasLength(library.length));
+    for (final photo in library) {
+      expect(loaded, contains(photo.id));
+    }
+  });
 }

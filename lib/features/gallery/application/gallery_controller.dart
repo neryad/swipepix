@@ -39,7 +39,7 @@ final galleryAlbumPhotosProvider = FutureProvider.autoDispose
       final repository = ref.watch(galleryRepositoryProvider);
       final access = await repository.access();
       if (!access.canRead) return const [];
-      return repository.albumPage(id, 0, GalleryController.pageSize);
+      return repository.albumPageFrom(id, 0, GalleryController.pageSize);
     });
 final galleryProvider = NotifierProvider<GalleryController, GalleryState>(
   GalleryController.new,
@@ -65,7 +65,6 @@ class GalleryState {
 
 class GalleryController extends Notifier<GalleryState> {
   static const pageSize = 60;
-  int _page = 0;
   int _generation = 0;
   @override
   GalleryState build() {
@@ -94,12 +93,11 @@ class GalleryController extends Notifier<GalleryState> {
       final access = await _repository.access(request: request);
       final (photos, totalMediaCount) = access.canRead
           ? await (
-              _repository.page(0, pageSize, sort: state.sort),
+              _repository.pageFrom(0, pageSize, sort: state.sort),
               _repository.mediaCount(),
             ).wait
           : (<MediaAsset>[], null);
       if (!ref.mounted || generation != _generation) return;
-      _page = 0;
       state = GalleryState(
         access: access,
         photos: photos,
@@ -143,13 +141,12 @@ class GalleryController extends Notifier<GalleryState> {
         await refresh();
         return;
       }
-      final photos = await _repository.page(
-        _page + 1,
+      final photos = await _repository.pageFrom(
+        before.photos.length,
         pageSize,
         sort: before.sort,
       );
       if (!ref.mounted || generation != _generation) return;
-      _page++;
       final byId = {
         for (final p in [...before.photos, ...photos]) p.id: p,
       };

@@ -65,14 +65,14 @@ abstract interface class GalleryRepository {
   Future<int?> mediaCount();
   Future<List<GalleryAlbum>> albums({int? limit});
   Future<GalleryAlbum?> album(String id);
-  Future<List<MediaAsset>> page(
-    int page,
+  Future<List<MediaAsset>> pageFrom(
+    int offset,
     int size, {
     GallerySort sort = GallerySort.newest,
   });
-  Future<List<MediaAsset>> albumPage(
+  Future<List<MediaAsset>> albumPageFrom(
     String albumId,
-    int page,
+    int offset,
     int size, {
     GallerySort sort = GallerySort.newest,
   });

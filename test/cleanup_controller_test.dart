@@ -110,7 +110,7 @@ void main() {
   });
 
   test('next batch loads new photos without repeating reviewed ones', () async {
-    repository.fetch = (page) async => page == 0
+    repository.fetch = (offset) async => offset == 0
         ? List.generate(
             GalleryController.pageSize,
             (index) => MediaAsset(id: '$index', createdAt: DateTime(2026)),

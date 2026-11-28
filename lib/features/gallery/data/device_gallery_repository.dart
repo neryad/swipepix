@@ -94,17 +94,17 @@ class DeviceGalleryRepository implements GalleryRepository {
   }
 
   @override
-  Future<List<MediaAsset>> page(
-    int page,
+  Future<List<MediaAsset>> pageFrom(
+    int offset,
     int size, {
     GallerySort sort = GallerySort.newest,
   }) async {
     if (sort == GallerySort.largest) {
-      return _largestPage(page, size);
+      return _largestPage(offset, size);
     }
-    final assets = await PhotoManager.getAssetListPaged(
-      page: page,
-      pageCount: size,
+    final assets = await PhotoManager.getAssetListRange(
+      start: offset,
+      end: offset + size,
       type: RequestType.common,
       filterOption: _filterForSort(sort),
     );
@@ -112,38 +112,36 @@ class DeviceGalleryRepository implements GalleryRepository {
   }
 
   @override
-  Future<List<MediaAsset>> albumPage(
+  Future<List<MediaAsset>> albumPageFrom(
     String albumId,
-    int page,
+    int offset,
     int size, {
     GallerySort sort = GallerySort.newest,
   }) async {
     if (sort == GallerySort.largest) {
       final all = await _albumSizeIndex(albumId);
-      final start = page * size;
-      if (start >= all.length) return const [];
-      final end = (start + size).clamp(0, all.length);
-      return all.sublist(start, end);
+      if (offset >= all.length) return const [];
+      final end = (offset + size).clamp(0, all.length);
+      return all.sublist(offset, end);
     }
     final path = await _albumPath(albumId, sort: sort);
     if (path == null) return const [];
-    final assets = await path.getAssetListPaged(
-      page: page,
-      size: size,
+    final assets = await path.getAssetListRange(
+      start: offset,
+      end: offset + size,
       type: RequestType.common,
     );
     return assets.map(_toMediaAsset).toList(growable: false);
   }
 
-  Future<List<MediaAsset>> _largestPage(int page, int size) async {
+  Future<List<MediaAsset>> _largestPage(int offset, int size) async {
     final count = await PhotoManager.getAssetCount(type: RequestType.common);
     if (_largestCache == null || _largestCache!.length != count) {
       _largestCache = await _buildSizeIndex(count);
     }
-    final start = page * size;
-    if (start >= _largestCache!.length) return const [];
-    final end = (start + size).clamp(0, _largestCache!.length);
-    return _largestCache!.sublist(start, end);
+    if (offset >= _largestCache!.length) return const [];
+    final end = (offset + size).clamp(0, _largestCache!.length);
+    return _largestCache!.sublist(offset, end);
   }
 
   Future<List<MediaAsset>> _buildSizeIndex(int count) async {

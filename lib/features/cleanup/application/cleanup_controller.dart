@@ -325,13 +325,13 @@ class CleanupController extends Notifier<CleanupState> {
     final albumId = completed.source.albumId;
     if (albumId == null) return const [];
     final loadedIds = completed.photos.map((photo) => photo.id).toSet();
-    var page = completed.photos.length ~/ GalleryController.pageSize;
+    var offset = completed.photos.length;
     for (var attempts = 0; attempts < 4; attempts++) {
       final photos = await ref
           .read(galleryRepositoryProvider)
-          .albumPage(
+          .albumPageFrom(
             albumId,
-            page,
+            offset,
             GalleryController.pageSize,
             sort: completed.source.sort,
           );
@@ -340,7 +340,7 @@ class CleanupController extends Notifier<CleanupState> {
           .where((photo) => !loadedIds.contains(photo.id))
           .toList(growable: false);
       if (next.isNotEmpty) return next;
-      page++;
+      offset += GalleryController.pageSize;
     }
     return const [];
   }
