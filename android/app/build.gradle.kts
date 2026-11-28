@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.io.FileInputStream
+import org.gradle.api.GradleException
 
 plugins {
     id("com.android.application")
@@ -11,6 +12,23 @@ val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+val requestedTasks = gradle.startParameter.taskNames.map { it.lowercase() }
+val isBundleRelease = requestedTasks.any { it.contains("bundlerelease") }
+val isAssembleRelease = requestedTasks.any { it.contains("assemblerelease") }
+if (!keystorePropertiesFile.exists()) {
+    if (isBundleRelease) {
+        throw GradleException(
+            "Release bundle requires android/key.properties. " +
+                "Create it from a release keystore; refusing to sign bundleRelease with debug keys."
+        )
+    }
+    if (isAssembleRelease) {
+        logger.warn(
+            "WARNING: android/key.properties not found. assembleRelease will be signed with debug keys."
+        )
+    }
 }
 
 android {
