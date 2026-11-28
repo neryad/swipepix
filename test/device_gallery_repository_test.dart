@@ -46,34 +46,37 @@ void main() {
     expect(builds, 1);
   });
 
-  test('successful deleteMedia invalidates cache, failed delete does not', () async {
-    var builds = 0;
-    final repo = DeviceGalleryRepository(
-      mediaCountProvider: () async => 3,
-      sizeIndexBuilder: (count) async {
-        builds++;
-        return List.generate(
-          count,
-          (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
-        );
-      },
-      deleteMediaImpl: (ids) async => ids,
-    );
+  test(
+    'successful deleteMedia invalidates cache, failed delete does not',
+    () async {
+      var builds = 0;
+      final repo = DeviceGalleryRepository(
+        mediaCountProvider: () async => 3,
+        sizeIndexBuilder: (count) async {
+          builds++;
+          return List.generate(
+            count,
+            (i) => MediaAsset(id: '$i', createdAt: DateTime(2026)),
+          );
+        },
+        deleteMediaImpl: (ids) async => ids,
+      );
 
-    await repo.pageFrom(0, 2, sort: GallerySort.largest);
-    final buildsAfterFirst = builds;
-    await repo.deleteMedia(['0']);
-    await repo.pageFrom(0, 2, sort: GallerySort.largest);
-    expect(builds, buildsAfterFirst + 1);
+      await repo.pageFrom(0, 2, sort: GallerySort.largest);
+      final buildsAfterFirst = builds;
+      await repo.deleteMedia(['0']);
+      await repo.pageFrom(0, 2, sort: GallerySort.largest);
+      expect(builds, buildsAfterFirst + 1);
 
-    repo.deleteMediaImpl = (ids) async => throw StateError('boom');
-    final buildsBeforeFailed = builds;
-    try {
-      await repo.deleteMedia(['1']);
-    } catch (_) {}
-    await repo.pageFrom(0, 2, sort: GallerySort.largest);
-    expect(builds, buildsBeforeFailed);
-  });
+      repo.deleteMediaImpl = (ids) async => throw StateError('boom');
+      final buildsBeforeFailed = builds;
+      try {
+        await repo.deleteMedia(['1']);
+      } catch (_) {}
+      await repo.pageFrom(0, 2, sort: GallerySort.largest);
+      expect(builds, buildsBeforeFailed);
+    },
+  );
 
   test('failed index build allows retry', () async {
     var shouldThrow = true;

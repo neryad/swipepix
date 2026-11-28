@@ -174,18 +174,20 @@ class DeviceGalleryRepository implements GalleryRepository {
       return _largestInFlight!;
     }
     _largestCount = count;
-    final future = (sizeIndexBuilder != null
-            ? sizeIndexBuilder!(count)
-            : _buildSizeIndex(count))
-        .then((result) {
-      _largestCache = result;
-      _largestInFlight = null;
-      return result;
-    }).catchError((Object error) {
-      _largestInFlight = null;
-      _largestCount = null;
-      throw error;
-    });
+    final future =
+        (sizeIndexBuilder != null
+                ? sizeIndexBuilder!(count)
+                : _buildSizeIndex(count))
+            .then((result) {
+              _largestCache = result;
+              _largestInFlight = null;
+              return result;
+            })
+            .catchError((Object error) {
+              _largestInFlight = null;
+              _largestCount = null;
+              throw error;
+            });
     _largestInFlight = future;
     return future;
   }
@@ -211,17 +213,19 @@ class DeviceGalleryRepository implements GalleryRepository {
     if (cached != null) return Future.value(cached);
     final inFlight = _albumInFlight[albumId];
     if (inFlight != null) return inFlight;
-    final future = (albumSizeIndexBuilder != null
-            ? albumSizeIndexBuilder!(albumId)
-            : _buildAlbumSizeIndex(albumId))
-        .then((result) {
-      _albumSizeCaches[albumId] = result;
-      _albumInFlight.remove(albumId);
-      return result;
-    }).catchError((Object error) {
-      _albumInFlight.remove(albumId);
-      throw error;
-    });
+    final future =
+        (albumSizeIndexBuilder != null
+                ? albumSizeIndexBuilder!(albumId)
+                : _buildAlbumSizeIndex(albumId))
+            .then((result) {
+              _albumSizeCaches[albumId] = result;
+              _albumInFlight.remove(albumId);
+              return result;
+            })
+            .catchError((Object error) {
+              _albumInFlight.remove(albumId);
+              throw error;
+            });
     _albumInFlight[albumId] = future;
     return future;
   }
@@ -248,7 +252,9 @@ class DeviceGalleryRepository implements GalleryRepository {
     return _sizeIndexFromAssets(assets);
   }
 
-  Future<List<MediaAsset>> _sizeIndexFromAssets(List<AssetEntity> assets) async {
+  Future<List<MediaAsset>> _sizeIndexFromAssets(
+    List<AssetEntity> assets,
+  ) async {
     final photos = <MediaAsset>[];
     const metadataBatchSize = 12;
     for (var start = 0; start < assets.length; start += metadataBatchSize) {
