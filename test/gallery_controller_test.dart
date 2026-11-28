@@ -20,6 +20,7 @@ class FakeGallery implements GalleryRepository {
   final List<GallerySort> requestedSorts = [];
   final Set<String> unavailableIds = {};
   List<GalleryAlbum> fakeAlbums = const [];
+  int albumCalls = 0;
   Future<List<MediaAsset>> Function(String, int)? fetchAlbum;
   Future<List<MediaAsset>> Function(int)? fetch;
   @override
@@ -36,9 +37,12 @@ class FakeGallery implements GalleryRepository {
   }
 
   @override
-  Future<List<GalleryAlbum>> albums({int? limit}) async => limit == null
-      ? fakeAlbums
-      : fakeAlbums.take(limit).toList(growable: false);
+  Future<List<GalleryAlbum>> albums({int? limit}) async {
+    albumCalls++;
+    return limit == null
+        ? fakeAlbums
+        : fakeAlbums.take(limit).toList(growable: false);
+  }
 
   @override
   Future<GalleryAlbum?> album(String id) async =>
@@ -351,6 +355,34 @@ void main() {
     await throwingController.openSettings();
     expect(throwingContainer.read(galleryProvider).sort, GallerySort.oldest);
   });
+
+  test(
+    'manageLimited invalidates galleryAlbumsProvider even when access/count unchanged',
+    () async {
+      final repo = FakeGallery()
+        ..permission = GalleryAccess.limited
+        ..fakeMediaCount = 1
+        ..fakeAlbums = [
+          GalleryAlbum(
+            id: 'a1',
+            name: 'A',
+            mediaCount: 1,
+            coverMedia: MediaAsset(id: 'one', createdAt: DateTime(2026)),
+          ),
+        ];
+      final container = ProviderContainer(
+        overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(galleryProvider.notifier);
+      await controller.refresh();
+      await container.read(galleryAlbumsProvider.future);
+      final callsBefore = repo.albumCalls;
+      await controller.manageLimited();
+      await container.read(galleryAlbumsProvider.future);
+      expect(repo.albumCalls, greaterThan(callsBefore));
+    },
+  );
 
   test('selectSort clears failed and busy while preserving data', () async {
     final repo = _ManageLimitedThrowingGallery()

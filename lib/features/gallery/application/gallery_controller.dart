@@ -320,7 +320,7 @@ class GalleryController extends Notifier<GalleryState> {
     if (state.busy || state.access != GalleryAccess.limited) return;
     try {
       await _repository.manageLimited();
-      await refresh();
+      await refresh(manual: true);
     } catch (_) {
       if (ref.mounted) {
         state = state.copyWith(failed: true, busy: false, loadingMore: false);
