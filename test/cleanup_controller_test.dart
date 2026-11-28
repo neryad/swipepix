@@ -1141,8 +1141,8 @@ void main() {
   test('loadNextBatch returns loaded when photos added', () async {
     final repo = FakeGallery()
       ..fetch = (offset) async => [
-            MediaAsset(id: 'four', createdAt: DateTime(2026, 1, 4)),
-          ];
+        MediaAsset(id: 'four', createdAt: DateTime(2026, 1, 4)),
+      ];
     final container = ProviderContainer(
       overrides: [
         localStoreProvider.overrideWithValue(MemoryLocalStore()),
@@ -1196,21 +1196,17 @@ void main() {
     );
     addTearDown(container.dispose);
     final controller = container.read(cleanupProvider.notifier);
-    controller.start(
-      [
-        MediaAsset(id: 'one', createdAt: DateTime(2026, 1, 1)),
-        MediaAsset(id: 'two', createdAt: DateTime(2026, 1, 2)),
-        MediaAsset(id: 'three', createdAt: DateTime(2026, 1, 3)),
-      ],
-      source: const CleanupSource.album(albumId: 'a', albumName: 'A'),
-    );
+    controller.start([
+      MediaAsset(id: 'one', createdAt: DateTime(2026, 1, 1)),
+      MediaAsset(id: 'two', createdAt: DateTime(2026, 1, 2)),
+      MediaAsset(id: 'three', createdAt: DateTime(2026, 1, 3)),
+    ], source: const CleanupSource.album(albumId: 'a', albumName: 'A'));
     controller.keep();
     controller.keep();
     controller.keep();
     final result = await controller.loadNextBatch();
     expect(result, NextBatchResult.failed);
   });
-
 }
 
 class _CountingLocalStore implements LocalStore {

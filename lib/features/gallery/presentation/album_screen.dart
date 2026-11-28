@@ -653,4 +653,3 @@ class MediaCover extends ConsumerWidget {
     );
   }
 }
-

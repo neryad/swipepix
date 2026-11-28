@@ -85,19 +85,17 @@ class CleanupScreen extends ConsumerWidget {
                                 action: SnackBarAction(
                                   label: l.retry,
                                   onPressed: () async {
-                                    final retryResult =
-                                        await controller.loadNextBatch();
-                                    if (retryResult ==
-                                            NextBatchResult.failed &&
+                                    final retryResult = await controller
+                                        .loadNextBatch();
+                                    if (retryResult == NextBatchResult.failed &&
                                         context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                l.loadNextBatchFailed,
-                                              ),
-                                            ),
-                                          );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(l.loadNextBatchFailed),
+                                        ),
+                                      );
                                     }
                                   },
                                 ),

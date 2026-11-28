@@ -89,7 +89,11 @@ class AlbumPhotosNotifier extends Notifier<AlbumPhotosState> {
     try {
       final access = await _repository.access();
       if (!access.canRead) {
-        state = state.copyWith(photos: const [], loading: false, hasMore: false);
+        state = state.copyWith(
+          photos: const [],
+          loading: false,
+          hasMore: false,
+        );
         return;
       }
       final page = await _repository.albumPageFrom(
@@ -132,11 +136,10 @@ class AlbumPhotosNotifier extends Notifier<AlbumPhotosState> {
   }
 }
 
-final galleryAlbumPhotosProvider =
-    NotifierProvider.autoDispose.family<AlbumPhotosNotifier, AlbumPhotosState, String>(
+final galleryAlbumPhotosProvider = NotifierProvider.autoDispose
+    .family<AlbumPhotosNotifier, AlbumPhotosState, String>(
       (id) => AlbumPhotosNotifier(id),
     );
-
 
 final galleryProvider = NotifierProvider<GalleryController, GalleryState>(
   GalleryController.new,

@@ -5,7 +5,8 @@ import 'package:photo_manager/photo_manager.dart';
 import '../domain/gallery_repository.dart';
 
 class DeviceGalleryRepository implements GalleryRepository {
-  static const int photoAlbumType = 1; // PhotoManager marks user photo albums with albumType == 1.
+  static const int photoAlbumType =
+      1; // PhotoManager marks user photo albums with albumType == 1.
   List<MediaAsset>? _largestCache;
   int? _largestCount;
   Future<List<MediaAsset>>? _largestInFlight;
