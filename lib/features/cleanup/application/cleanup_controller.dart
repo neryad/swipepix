@@ -440,7 +440,11 @@ class CleanupController extends Notifier<CleanupState> {
         _clearStored();
       } else {
         state = updated;
-        _persistProgress();
+        if (deleted.isNotEmpty) {
+          _persistAll();
+        } else {
+          _persistProgress();
+        }
       }
       return DeleteOutcome(
         deleted: deleted.toList(growable: false),
@@ -468,6 +472,11 @@ class CleanupController extends Notifier<CleanupState> {
           (_) => _store.setString(LocalStoreKeys.cleanupSessionMedia, payload),
         )
         .catchError((_) {});
+  }
+
+  void _persistAll() {
+    _persistMedia();
+    _persistProgress();
   }
 
   void _persistProgress() {

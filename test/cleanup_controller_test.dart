@@ -754,6 +754,81 @@ void main() {
     container.dispose();
   });
 
+
+  test('deletePending persists media list for recreation', () async {
+    final store = MemoryLocalStore();
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(FakeGallery()),
+      ],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    final letters = ['A', 'B', 'C', 'D', 'E'];
+    final media = [
+      for (final id in letters)
+        MediaAsset(id: id, createdAt: DateTime(2026, 1, 1)),
+    ];
+    controller.start(media);
+    controller.markForDeletion();
+    controller.markForDeletion();
+    controller.keep();
+    expect(container.read(cleanupProvider).pendingDeletion, {'A', 'B'});
+    expect(container.read(cleanupProvider).index, 3);
+
+    await controller.deletePending();
+    await controller.flushPersistence();
+    container.dispose();
+
+    final container2 = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container2.dispose);
+    final restored = container2.read(cleanupProvider);
+    expect(
+      restored.photos.map((p) => p.id).toList(),
+      ['C', 'D', 'E'],
+    );
+    expect(restored.index, 1);
+    expect(restored.current?.id, 'D');
+  });
+
+  test('deletePending persisted media survives restore', () async {
+    final store = MemoryLocalStore();
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(FakeGallery()),
+      ],
+    );
+    final controller = container.read(cleanupProvider.notifier);
+    final letters = ['A', 'B', 'C', 'D', 'E'];
+    final media = [
+      for (final id in letters)
+        MediaAsset(id: id, createdAt: DateTime(2026, 1, 1)),
+    ];
+    controller.start(media);
+    controller.markForDeletion();
+    controller.markForDeletion();
+    controller.keep();
+    await controller.deletePending();
+    await controller.flushPersistence();
+    container.dispose();
+
+    final repo = FakeGallery();
+    final container2 = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        galleryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container2.dispose);
+    final controller2 = container2.read(cleanupProvider.notifier);
+    final ok = await controller2.restore();
+    expect(ok, isTrue);
+    expect(controller2.state.current?.id, 'D');
+  });
+
 }
 
 class _CountingLocalStore implements LocalStore {
