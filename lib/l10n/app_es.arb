@@ -196,5 +196,6 @@
   "emptyCleanupSessionBody": "Inicia una limpieza desde tu biblioteca para revisar fotos y videos.",
   "muteVideo": "Silenciar",
   "unmuteVideo": "Activar sonido",
-  "storageDegradedWarning": "No se pueden guardar tus preferencias ni tu sesión en este dispositivo."
+  "storageDegradedWarning": "No se pueden guardar tus preferencias ni tu sesión en este dispositivo.",
+  "nothingWasDeleted": "No se borró nada. El sistema canceló o falló; las fotos siguen marcadas."
 }

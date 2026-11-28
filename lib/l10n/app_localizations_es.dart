@@ -421,4 +421,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storageDegradedWarning =>
       'No se pueden guardar tus preferencias ni tu sesión en este dispositivo.';
+
+  @override
+  String get nothingWasDeleted =>
+      'No se borró nada. El sistema canceló o falló; las fotos siguen marcadas.';
 }

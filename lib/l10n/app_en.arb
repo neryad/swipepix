@@ -196,5 +196,6 @@
   "emptyCleanupSessionBody": "Start a cleanup from your library to review photos and videos.",
   "muteVideo": "Mute",
   "unmuteVideo": "Unmute",
-  "storageDegradedWarning": "Your preferences and session can't be saved on this device."
+  "storageDegradedWarning": "Your preferences and session can't be saved on this device.",
+  "nothingWasDeleted": "Nothing was deleted. The system cancelled or failed; the photos are still marked."
 }

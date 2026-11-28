@@ -769,6 +769,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your preferences and session can\'t be saved on this device.'**
   String get storageDegradedWarning;
+
+  /// No description provided for @nothingWasDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted. The system cancelled or failed; the photos are still marked.'**
+  String get nothingWasDeleted;
 }
 
 class _AppLocalizationsDelegate

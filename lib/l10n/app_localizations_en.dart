@@ -419,4 +419,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get storageDegradedWarning =>
       'Your preferences and session can\'t be saved on this device.';
+
+  @override
+  String get nothingWasDeleted =>
+      'Nothing was deleted. The system cancelled or failed; the photos are still marked.';
 }

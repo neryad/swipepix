@@ -191,6 +191,10 @@ class DeleteReviewScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l.deleteSuccess(outcome.deleted.length))),
       );
+    } else if (outcome.remaining.isNotEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l.nothingWasDeleted)));
     }
     if (outcome.remaining.isEmpty) {
       final session = ref.read(cleanupProvider);
