@@ -424,7 +424,7 @@ test('selectSort clears failed and busy while preserving data', () async {
     await controller.refresh();
     final beforeCalls = repo.thumbnailCalls;
     // watch a thumbnail so invalidation would rebuild it
-    final subscription = container.listen(thumbnailProvider('one'), (_, __) {});
+    final subscription = container.listen(thumbnailProvider('one'), (_, _) {});
     addTearDown(subscription.close);
     container.read(thumbnailProvider('one'));
     await Future<void>.delayed(Duration.zero);
