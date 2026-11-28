@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Disabled Android app backup of local session data (`android:allowBackup="false"`).
 - Cached size index per album and shared in-flight builds in the gallery repository.
 - Paginated album detail by offset with deduplication.
 - Next-batch availability in cleanup now depends on the session source.
@@ -57,6 +58,8 @@
 
 ### Changed
 
+- Finalized privacy policy and terms (EN/ES) with controller/contact, backup disclosure, permanent-deletion responsibility, Dominican Republic governing law, and updated legal date.
+- Updated legal privacy inventory and release checklist to reflect resolved contact placeholder, backup posture, and governing-law review.
 - The cleanup session is now stored in two keys (media list and progress) with automatic migration from the previous format.
 
 - Simplified the delete flow: the Review screen is now the in-app confirmation step, and the red delete button proceeds directly to the system deletion request.
