@@ -613,15 +613,19 @@ class _ReviewHeader extends StatelessWidget {
                   icon: Icons.arrow_back_rounded,
                 ),
                 const SizedBox(width: SwipeSpacing.xs),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: SwipeSpacing.sm,
-                  ),
-                  child: Text(
-                    l.appTitle,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.35,
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SwipeSpacing.sm,
+                    ),
+                    child: Text(
+                      l.appTitle,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.35,
+                      ),
                     ),
                   ),
                 ),

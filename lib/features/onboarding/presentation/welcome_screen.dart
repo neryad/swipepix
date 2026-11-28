@@ -156,8 +156,8 @@ class _SwipeDemoCardState extends State<_SwipeDemoCard>
         final angle = direction * 0.08 * wave;
         final deleteOpacity = direction < 0 ? wave : 0.0;
         final keepOpacity = direction > 0 ? wave : 0.0;
-        return SizedBox(
-          height: 164,
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 164),
           child: Stack(
             alignment: Alignment.center,
             children: [

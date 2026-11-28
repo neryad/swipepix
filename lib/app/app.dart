@@ -88,6 +88,11 @@ class SwipePixApp extends ConsumerWidget {
     themeMode: ref.watch(themeProvider),
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
+    builder: (context, child) => MediaQuery.withClampedTextScaling(
+      minScaleFactor: 1.0,
+      maxScaleFactor: 1.3,
+      child: child ?? const SizedBox.shrink(),
+    ),
   );
   ThemeData _theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
