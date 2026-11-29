@@ -54,6 +54,8 @@
 
 - Added SwipePix native launcher icons for Android and iOS.
 - Added a native launch splash mark and neutral launch background.
+- Configured generated launcher icons with `flutter_launcher_icons`, including adaptive Android icons and alpha-stripped iOS icons.
+- Configured native launch screens with `flutter_native_splash` for light, dark, and Android 12 in brand colors.
 - Added reusable `AppEmptyState` for polished empty/error states.
 - Added improved empty states for Gallery, Albums, Album Details, and Pending Deletion Review.
 - Added large-library validation guidance to `docs/device-validation.md`.
