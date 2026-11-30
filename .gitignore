@@ -52,6 +52,7 @@ app.*.map.json
 
 # Local store asset tooling
 /store-screenshots/
+/docs/screenshots/raw/
 
 
 macos/Flutter/ephemeral/
